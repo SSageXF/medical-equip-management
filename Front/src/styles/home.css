@@ -1,0 +1,678 @@
+:root {
+  /* Color Palette */
+  --md-sys-color-primary: #0b57d0;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #d3e3fd;
+  --md-sys-color-on-primary-container: #041e49;
+  
+  --md-sys-color-secondary: #506287; /* Slate blueish */
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #dbe2f9;
+  --md-sys-color-on-secondary-container: #0d1d39;
+
+  --md-sys-color-background: #f8f9fa; /* Very light grey */
+  --md-sys-color-surface: #ffffff;
+  --md-sys-color-surface-container: #f0f4f9; /* Slightly darker surface */
+  
+  --md-sys-color-outline: #747775;
+  --md-sys-color-outline-variant: #c4c7c5;
+
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-success: #146c2e;
+  --md-sys-color-warning: #e6a23c;
+
+  /* Typography */
+  --font-family-base: 'Roboto', 'Segoe UI', BlinkMacSystemFont, system-ui, -apple-system, sans-serif;
+
+  /* Elevation / Shadows */
+  --elevation-1: 0 1px 2px rgba(0,0,0,0.3), 0 1px 3px 1px rgba(0,0,0,0.15);
+  --elevation-2: 0 1px 2px rgba(0,0,0,0.3), 0 2px 6px 2px rgba(0,0,0,0.15);
+  --elevation-3: 0 4px 8px 3px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.3);
+  
+  /* Shapes */
+  --shape-corner-small: 8px;
+  --shape-corner-medium: 12px;
+  --shape-corner-large: 16px;
+  --shape-corner-extra-large: 28px;
+  --shape-corner-full: 9999px;
+}
+
+/* 全局容器样式 */
+.home-container {
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--md-sys-color-background);
+  color: #1f1f1f;
+  font-family: var(--font-family-base);
+  overflow: hidden;
+}
+
+.home-header {
+  height: 64px;
+  background-color: var(--md-sys-color-surface);
+  color: #1f1f1f;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 24px;
+  border-bottom: 1px solid #e0e2e5;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+}
+
+.home-header h2 {
+  font-size: 20px;
+  font-weight: 500;
+  color: #444746;
+  margin: 0;
+}
+
+/* 用户信息区 */
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.user-role {
+  font-size: 14px;
+  color: #444746;
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  padding: 4px 12px;
+  border-radius: var(--shape-corner-full);
+  font-weight: 500;
+}
+
+/* 退出登录按钮 */
+.logout-btn {
+  padding: 0 16px;
+  height: 40px;
+  background-color: transparent;
+  color: var(--md-sys-color-error);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--shape-corner-full);
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.logout-btn:hover {
+  background-color: #fff0f0;
+  border-color: var(--md-sys-color-error);
+}
+
+/* 主体内容容器 */
+.home-main {
+  display: flex;
+  margin-top: 64px;
+  height: calc(100vh - 64px);
+}
+
+/* 左侧导航栏 */
+.home-aside {
+  width: 260px;
+  background-color: var(--md-sys-color-surface-container);
+  height: 100%;
+  position: fixed;
+  left: 0;
+  overflow-y: auto;
+  transition: width 250ms cubic-bezier(0.2, 0, 0, 1);
+  padding: 12px;
+  box-sizing: border-box;
+  border-right: none;
+}
+
+.home-main.aside-collapsed .home-aside {
+  width: 80px;
+  padding: 12px 8px;
+}
+
+.home-main.aside-collapsed .home-content {
+  margin-left: 80px;
+}
+
+/* 导航项样式 */
+.nav-item {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-left: 16px;
+  padding-right: 24px;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--shape-corner-full);
+  color: #444746;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  border-left: none;
+}
+
+.nav-item:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+  color: #1f1f1f;
+}
+
+.nav-item.active {
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.nav-item.active .nav-icon {
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.nav-icon {
+  display: inline-flex;
+  width: 24px;
+  justify-content: center;
+  color: #444746;
+}
+
+.nav-label {
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+
+.home-main.aside-collapsed .nav-label {
+  opacity: 0;
+  width: 0;
+  pointer-events: none;
+  display: none;
+}
+.home-main.aside-collapsed .nav-item {
+  justify-content: center;
+  padding: 0;
+  width: 56px;
+  margin: 0 auto 4px;
+}
+
+.aside-top {
+  padding: 8px 4px 16px;
+  display: flex;
+  justify-content: flex-end;
+}
+.home-main.aside-collapsed .aside-top {
+  justify-content: center;
+}
+
+.aside-toggle {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #444746;
+  border-radius: 50%;
+}
+.aside-toggle:hover {
+  background-color: rgba(0,0,0,0.08);
+}
+
+/* 右侧内容区 */
+.home-content {
+  flex: 1;
+  margin-left: 260px;
+  padding: 24px;
+  overflow-y: auto;
+  height: 100%;
+  box-sizing: border-box;
+  transition: margin-left 250ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* 卡片通用样式 */
+.content-standard,
+.content-home .welcome-card,
+.content-change-password .change-password-card,
+.content-system,
+.content-product,
+.content-report {
+  background-color: var(--md-sys-color-surface);
+  border-radius: var(--shape-corner-large); /* 16px */
+  padding: 24px;
+  box-shadow: none; /* Flat design preference */
+  border: 1px solid #e0e2e5; /* Subtle border */
+}
+
+/* 修改密码页面特定样式 */
+.content-change-password {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 40px;
+}
+
+.content-change-password .change-password-card {
+  width: 100%;
+  max-width: 560px; /* 适当宽度 */
+  padding: 40px; /* 增加内边距 */
+}
+
+/* 欢迎卡片 */
+.content-home .welcome-card {
+  max-width: 800px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 48px;
+}
+
+.welcome-card h3 {
+  font-size: 28px;
+  font-weight: 400;
+  color: #1f1f1f;
+  margin-bottom: 16px;
+}
+
+.welcome-desc {
+  font-size: 16px;
+  color: #444746;
+  margin-bottom: 40px;
+  line-height: 1.6;
+}
+
+.quick-entry {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.entry-btn {
+  height: 48px;
+  padding: 0 32px;
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border: none;
+  border-radius: var(--shape-corner-full);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+.entry-btn:hover {
+  box-shadow: var(--elevation-1);
+  background-color: #c2d7fc;
+}
+
+/* 标题 */
+.page-title {
+  font-size: 24px;
+  font-weight: 400;
+  color: #1f1f1f;
+  margin-bottom: 24px;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* 搜索栏 */
+.search-bar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+  align-items: center;
+  background-color: var(--md-sys-color-surface-container);
+  padding: 8px;
+  border-radius: var(--shape-corner-full); /* Floating search bar look */
+}
+
+.search-input {
+  flex: 1;
+  height: 48px;
+  padding: 0 24px;
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  color: #1f1f1f;
+}
+.search-input:focus {
+  outline: none;
+}
+
+/* 按钮通用样式 - Material 3 Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 24px;
+  border-radius: var(--shape-corner-full);
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  letter-spacing: 0.1px;
+}
+
+/* Filled Button (Primary) */
+.btn.primary, .search-btn, .btn.theme-submit {
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  box-shadow: none;
+}
+.btn.primary:hover, .search-btn:hover, .btn.theme-submit:hover {
+  background-color: #0b4db5; /* Slightly darker */
+  box-shadow: var(--elevation-1);
+  transform: translateY(-1px);
+}
+.btn.primary:disabled, .search-btn:disabled {
+  background-color: rgba(31, 31, 31, 0.12);
+  color: rgba(31, 31, 31, 0.38);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Tonal Button (Secondary actions) */
+.btn.view-btn, .btn.view-all-btn {
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: none;
+}
+.btn.view-btn:hover, .btn.view-all-btn:hover {
+  background-color: #ced6ed;
+  box-shadow: var(--elevation-1);
+}
+
+/* Outlined Button (Tertiary) */
+.new-standard {
+  background-color: transparent;
+  color: var(--md-sys-color-primary);
+  border: 1px solid var(--md-sys-color-outline);
+  padding: 0 23px; /* compensate border */
+}
+.new-standard:hover {
+  background-color: var(--md-sys-color-primary-container);
+  border-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+/* Danger Button */
+.btn.danger, .btn.delete {
+  background-color: #fff;
+  color: var(--md-sys-color-error);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+.btn.danger:hover, .btn.delete:hover {
+  background-color: #fff0f0;
+  border-color: var(--md-sys-color-error);
+}
+
+/* Table Styles - Clean & Spacious */
+.result-table-container {
+  border-radius: var(--shape-corner-medium);
+  border: 1px solid #e0e2e5;
+  overflow: hidden;
+}
+
+.result-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.result-table th {
+  background-color: var(--md-sys-color-surface-container);
+  color: #444746;
+  font-weight: 500;
+  padding: 16px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.result-table td {
+  padding: 16px;
+  border-bottom: 1px solid #f0f0f0;
+  color: #1f1f1f;
+  font-size: 14px;
+}
+
+.result-table tr:last-child td {
+  border-bottom: none;
+}
+
+.result-table tr:hover {
+  background-color: #f8f9fa;
+}
+
+/* Table Action Buttons - Smaller */
+.result-table .btn {
+  height: 32px;
+  padding: 0 16px;
+  font-size: 13px;
+  margin-right: 8px;
+}
+
+/* Status Badges */
+.status-badge {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+.status-badge.published {
+  background-color: #e6f4ea; /* Light green */
+  color: #137333;
+  border: none;
+}
+.status-badge.pending {
+  background-color: #fef7e0; /* Light yellow */
+  color: #b06000;
+  border: none;
+}
+
+/* Forms in Modals/Cards */
+.form-group {
+  margin-bottom: 24px;
+  position: relative; /* For potential future enhancements */
+}
+.form-label {
+  display: block; /* Ensure label is on its own line */
+  font-size: 14px;
+  color: #444746;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.form-input {
+  display: block; /* Ensure input is block level */
+  width: 100%; /* Full width */
+  box-sizing: border-box; /* Include padding in width */
+  height: 56px; /* Taller inputs */
+  background-color: var(--md-sys-color-surface-container); /* Filled input style */
+  border: 1px solid transparent;
+  border-bottom: 1px solid #444746;
+  border-radius: 4px 4px 0 0;
+  padding: 0 16px;
+  font-size: 16px;
+  transition: all 0.2s;
+  color: #1f1f1f;
+}
+.form-input:focus {
+  background-color: #e8edfa;
+  border-bottom: 2px solid var(--md-sys-color-primary);
+  outline: none;
+}
+
+/* Submit Button specific for Password Form */
+.submit-btn {
+  width: 100%;
+  height: 48px;
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  border: none;
+  border-radius: var(--shape-corner-full);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.submit-btn:hover {
+  background-color: #0b4db5;
+  box-shadow: var(--elevation-1);
+  transform: translateY(-1px);
+}
+.submit-btn:disabled {
+  background-color: rgba(31, 31, 31, 0.12);
+  color: rgba(31, 31, 31, 0.38);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Modals */
+.modal-window {
+  border-radius: var(--shape-corner-extra-large); /* 28px */
+  box-shadow: var(--elevation-3);
+  border: none;
+  padding: 0; /* Reset padding, handle in children */
+}
+.modal-header {
+  padding: 24px 24px 12px;
+  border-bottom: none;
+}
+.modal-header h3 {
+  font-size: 24px;
+  font-weight: 400;
+}
+.modal-body {
+  padding: 0 24px 24px;
+}
+.modal-footer {
+  padding: 16px 24px 24px;
+  border-top: none;
+}
+
+/* Confirm Modal Specifics */
+.modal-confirm {
+  width: 320px;
+  border-radius: 28px;
+  background-color: var(--md-sys-color-surface-container);
+}
+.warning-icon {
+  display: none; /* Material 3 dialogs usually use just text or a top icon */
+}
+.confirm-body {
+  padding: 24px;
+  text-align: left;
+}
+.confirm-text {
+  font-size: 16px;
+  color: #444746;
+}
+.modal-footer-right {
+  padding: 0 24px 24px;
+}
+.btn-confirm {
+  background-color: var(--md-sys-color-error); /* Destructive action */
+  color: #fff;
+  border: none;
+}
+.btn-confirm:hover {
+  background-color: #8c1d18;
+}
+.btn-cancel {
+  color: var(--md-sys-color-primary);
+  background: transparent;
+  border: none;
+}
+.btn-cancel:hover {
+  background-color: rgba(11, 87, 208, 0.08);
+  color: var(--md-sys-color-primary);
+}
+
+/* Success Toast - Floating Snackbar style */
+.success-toast {
+  background-color: #303030; /* Dark grey snackbar */
+  color: #f2f2f2;
+  border: none;
+  border-radius: 4px;
+  padding: 14px 24px;
+  box-shadow: var(--elevation-2);
+  bottom: 24px; /* Bottom position */
+  top: auto;
+  left: 24px; /* Left aligned or center */
+  transform: none;
+  display: flex;
+  align-items: center;
+  min-width: 288px;
+}
+.success-icon {
+  display: none; /* Snackbars are usually text only or with action */
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c4c7c5;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #747775;
+}
+
+/* Admin Table specific overrides */
+.admin-toolbar {
+  background-color: var(--md-sys-color-surface-container);
+  padding: 8px;
+  border-radius: 16px;
+  margin-bottom: 24px;
+}
+.admin-toolbar .search-input {
+  height: 40px;
+  border-bottom: none;
+  background: transparent;
+}
+
+/* Close Button - Transparent & Clean */
+.close-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #444746;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+  outline: none;
+}
+.close-btn:hover {
+  background-color: rgba(31, 31, 31, 0.08);
+}
+.close-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Disabled Input Style */
+.form-input:disabled {
+  background-color: rgba(31, 31, 31, 0.04);
+  color: #1f1f1f;
+  border-bottom: 1px solid #c4c7c5;
+  cursor: default;
+}
+
+/* Add User / View User Modal Width */
+.add-user-modal {
+  width: 400px;
+  max-width: 90vw;
+}

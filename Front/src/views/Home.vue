@@ -1,0 +1,1155 @@
+<template>
+  <div class="home-container">
+    <!-- 顶部导航栏 -->
+    <header class="home-header">
+      <h2>医疗器械标准信息化数据库平台</h2>
+      <div class="user-info">
+        <span class="user-role">
+          角色：{{ userInfo.role === 1 ? '管理员' : userInfo.role === 2 ? '数据输入人员' : (userInfo.role === 3 ? '业务人员' : userInfo.role === 4 ? '质量人员' : userInfo.role === 5 ? '设备人员' : userInfo.role === 6 ? '实验室人员' : '未知') }}
+        </span>
+        <button class="logout-btn" @click="handleLogout">退出登录</button>
+      </div>
+    </header>
+
+  <!-- 主体内容：左侧导航 + 右侧数据区域 -->
+  <div class="home-main" :class="{ 'aside-collapsed': sidebarCollapsed }">
+      <!-- 左侧导航栏 -->
+      <aside class="home-aside">
+        <div class="aside-top">
+          <button class="aside-toggle" @click="toggleSidebar" :aria-expanded="!sidebarCollapsed">
+            <svg v-if="!sidebarCollapsed" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <nav>
+          <ul>
+            <li class="nav-item" :class="{ active: currentView === 'home' }" @click="currentView = 'home'">
+              <span class="nav-icon" aria-hidden>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 11.5L12 4l9 7.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 21V12h14v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="nav-label">首页</span>
+            </li>
+            <li class="nav-item" :class="{ active: currentView === 'standard' }" @click="currentView = 'standard'">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M7 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </span>
+              <span class="nav-label">标准数据库</span>
+            </li>
+            <li class="nav-item" :class="{ active: currentView === 'product' }" @click="currentView = 'product'">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 7h18v10H3z" stroke="currentColor" stroke-width="1.6"/><path d="M7 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </span>
+              <span class="nav-label">产品技术要求</span>
+            </li>
+            <li class="nav-item" :class="{ active: currentView === 'report' }" @click="currentView = 'report'">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 3h18v18H3z" stroke="currentColor" stroke-width="1.6"/><path d="M7 12h10" stroke="currentColor" stroke-width="1.6"/></svg>
+              </span>
+              <span class="nav-label">报表中心</span>
+            </li>
+
+            <li class="nav-item" :class="{ active: currentView === 'changePassword' }" @click="currentView = 'changePassword'">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="10" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="nav-label">个人中心</span>
+            </li>
+            <li v-if="userInfo.role === 2" class="nav-item" :class="{ active: currentView === 'error' }" @click="openErrorManagement">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="nav-label">报错处理</span>
+            </li>
+            <li v-if="userInfo.role === 1" class="nav-item" :class="{ active: currentView === 'system' }" @click="currentView = 'system'">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2v4" stroke="currentColor" stroke-width="1.6"/><path d="M5 7l14 0" stroke="currentColor" stroke-width="1.6"/><path d="M7 11h10v8H7z" stroke="currentColor" stroke-width="1.6"/></svg>
+              </span>
+              <span class="nav-label">系统管理</span>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+
+      <!-- 右侧内容区 -->
+      <main class="home-content">
+        <!-- 标准数据库区域 -->
+        <div v-if="currentView === 'standard'" class="content-standard">
+          <h2 class="page-title">标准数据库管理</h2>
+          
+          <!-- 检索功能区 -->
+          <div class="search-bar">
+            <input
+              type="text"
+              v-model="searchForm.standard_no"
+              class="search-input"
+              placeholder="输入标准编号(必须含年代号或关键词搜索...)"
+              required
+            >
+            <button class="btn primary search-btn" @click="handleSearch" :disabled="isSearching">
+              <span v-if="isSearching">搜索中...</span>
+              <span v-else>搜索</span>
+            </button>
+            <button v-if="userInfo.role === 2" class="btn primary new-standard" @click="openNewStandard">新增标准</button>
+            <!-- 报错处理入口已移到系统管理页（仅管理员可见） -->
+          </div>
+          
+          <!-- 结果列表 -->
+          <div class="result-table-container" v-if="searchResult.length > 0 || hasSearched">
+            <table class="result-table">
+              <thead>
+                <tr>
+            <th>标准编号</th>
+            <th>标准名称</th>
+            <th>录入时间</th>
+            <th>状态</th>
+            <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in searchResult" :key="item.id || item.standard_no">
+                  <td>{{ item.standard_no }}</td>
+                  <td>{{ item.standard_name || '-' }}</td>
+                  <td>{{ item.input_time || '-' }}</td>
+                  <td>
+                    <span class="status-badge" :class="item.status === '已发布' ? 'published' : 'pending'">{{ item.status || '待审核' }}</span>
+                  </td>
+                  <td>
+                    <button v-if="userInfo.role === 2" class="btn edit" @click="handleEdit(item.id || item.standard_no)">编辑</button>
+                    <button class="btn view-btn" @click="handleViewDetail(item.standard_no || item.id)">详情</button>
+                    <button v-if="userInfo.role === 1" class="btn delete" @click="doDeleteStandard(item)">删除</button>
+                    <button v-if="[3,4,5,6].includes(userInfo.role)" class="btn danger" @click="openSendModal(item)">报错</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="no-result" v-if="searchResult.length === 0">
+              未找到相关标准，请更换关键词重试
+            </p>
+          </div>
+            <!-- 新增/修改标准模态 -->
+            <div v-if="standardModalVisible" class="modal-overlay">
+              <div class="modal-window modal-medium">
+                <div class="modal-header">
+                  <h3>{{ isEditingStandard ? '修改标准' : '新增标准' }}</h3>
+                  <button class="close-btn" @click="standardModalVisible = false">X</button>
+                </div>
+                <div class="modal-body">
+                  <div class="form-group">
+                    <label class="form-label">标准编号</label>
+                    <input v-model="standardForm.standard_no" class="form-input" placeholder="例如：GB 15811-2016" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">标准名称</label>
+                    <input v-model="standardForm.standard_name" class="form-input" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">附录（数组）</label>
+                    <div class="appendix-list">
+                      <div v-for="(a, idx) in standardForm.appendices" :key="idx" class="appendix-row" style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+                        <input v-model="a.appendix_id" placeholder="附录ID（数字）" style="width:110px;" />
+                        <input v-model="a.appendix_data" placeholder="附录内容" style="flex:1;" />
+                        <button class="btn" @click.prevent="() => { standardForm.appendices.splice(idx,1) }" v-if="standardForm.appendices.length>1">删除</button>
+                      </div>
+                      <div>
+                        <button class="btn" @click.prevent="standardForm.appendices.push({ appendix_id: '', appendix_data: '' })">添加附录</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer add-modal-footer">
+                  <button class="btn theme-submit" @click="submitStandard">保存</button>
+                </div>
+              </div>
+            </div>
+
+          <!-- 详情模态（Excel 风格） -->
+          <div v-if="detailModalVisible" class="modal-overlay">
+            <div class="modal-window modal-portrait">
+              <div class="modal-header">
+                <h3>标准详情 - {{ detailData?.standard_no || '-' }}</h3>
+                <button class="close-btn" @click="closeDetailModal">X</button>
+              </div>
+              <div class="modal-body">
+                <div v-if="detailLoading">加载中...</div>
+                <div v-else>
+                  <div v-if="detailData?.error" class="error-text">{{ detailData.error }}</div>
+                  <div v-else>
+                    <p><strong>附件数量：</strong>{{ detailData.appendix_count }}</p>
+                    <!-- Excel-like 表格展示详情 -->
+                    <table class="excel-table">
+                      <thead>
+                        <tr>
+                          <th>附录ID</th>
+                          <th>附录内容</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="row in detailData.details" :key="row.appendix_id">
+                          <td>{{ row.appendix_id }}</td>
+                          <td>{{ row.appendix_data }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 其他功能区域（首页/修改密码等） -->
+        <div v-if="currentView === 'home'" class="content-home">
+          <div class="welcome-card">
+            <h3>欢迎回来，{{ userInfo.user_name }}！</h3>
+            <p class="welcome-desc">
+              您可通过左侧导航使用标准库检索、详情查看等功能，或进入个人中心修改密码。
+            </p>
+            <div class="quick-entry">
+              <button class="entry-btn" @click="currentView = 'standard'">
+                标准库检索
+              </button>
+              <button class="entry-btn" @click="currentView = 'changePassword'">
+                修改密码
+              </button>
+            </div>
+          </div>
+        </div>
+        <div v-if="currentView === 'changePassword'" class="content-change-password">
+          <div class="change-password-card">
+            <h2 class="card-title">修改密码</h2>
+            
+            <form class="password-form" @submit.prevent="handleUpdatePassword">
+              <div class="form-group">
+                <label for="oldPassword" class="form-label">旧密码</label>
+                <input
+                  type="password"
+                  id="oldPassword"
+                  v-model="passwordForm.Old_password"
+                  class="form-input"
+                  placeholder="请输入旧密码"
+                  required
+                >
+              </div>
+              
+              <div class="form-group">
+                <label for="newPassword" class="form-label">新密码</label>
+                <input
+                  type="password"
+                  id="newPassword"
+                  v-model="passwordForm.New_password"
+                  class="form-input"
+                  placeholder="请输入新密码（至少6位）"
+                  required
+                  minlength="6"
+                >
+              </div>
+              
+              <div class="form-group">
+                <label for="confirmPassword" class="form-label">确认新密码</label>
+                <input
+                  type="password"
+                  id="confirmPassword"
+                  v-model="confirmPassword"
+                  class="form-input"
+                  placeholder="请再次输入新密码"
+                  required
+                  minlength="6"
+                >
+                <p class="error-text" v-if="confirmError">{{ confirmError }}</p>
+              </div>
+              
+              <p class="global-error" v-if="errorMsg">{{ errorMsg }}</p>
+              <p class="success-text" v-if="successMsg">{{ successMsg }}</p>
+              
+              <div class="btn-group">
+                <button type="submit" class="submit-btn" :disabled="isLoading">
+                  <span v-if="isLoading">提交中...</span>
+                  <span v-else>确认修改</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div v-if="currentView === 'product'" class="content-product">产品技术要求（待实现）</div>
+        <div v-if="currentView === 'report'" class="content-report">报表中心（待实现）</div>
+        
+        <!-- 报错处理页面（数据输入员专用，全屏展示） -->
+        <div v-if="currentView === 'error'" class="content-error">
+          <h2 class="page-title">报错信息处理</h2>
+          <div class="result-table-container">
+            <div v-if="errorList.length === 0" class="no-result" style="padding: 40px; text-align: center; color: #666;">
+              暂无待处理的报错信息
+            </div>
+            <table v-else class="result-table">
+              <thead>
+                <tr><th>标准编号</th><th>问题描述</th><th>状态</th><th>操作</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="m in errorList" :key="m.id">
+                  <td>{{ m.standard_no }}</td>
+                  <td>{{ m.error_desc }}</td>
+                  <td>
+                    <span class="status-badge" :class="m.error_status === '已处理' ? 'published' : 'pending'">{{ m.error_status }}</span>
+                  </td>
+                  <td>
+                    <div v-if="m.error_status !== '已处理'" style="display:flex; gap:8px;">
+                      <button class="btn primary" @click="handleProcessError(m, '确认错误并修改')">确认并修改</button>
+                      <button class="btn warning" @click="handleProcessError(m, '驳回报错')">驳回</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div v-if="currentView === 'system'" class="content-system">
+          <h2 class="page-title">系统管理 - 账户管理</h2>
+          <div class="admin-toolbar" style="display:flex;align-items:center;gap:12px;">
+            <input v-model="adminSearch" placeholder="请输入用户名搜索" class="search-input" />
+
+            <button class="btn view-all-btn" @click="() => { adminSearch=''; loadUsers(); }">查看所有账号</button>
+            <div style="flex:1"></div>
+            <button class="btn primary" @click="openAddModal">新增账号</button>
+          </div>
+
+          <div class="admin-table">
+            <table class="result-table">
+              <thead>
+                <tr><th>用户名</th><th>用户ID</th><th>角色</th><th>操作</th></tr>
+              </thead>
+              <tbody>
+                <tr v-if="usersLoading"><td colspan="4">加载中...</td></tr>
+                <tr v-for="u in filteredUsers" :key="u.user_id">
+                  <td>{{ u.user_name }}</td>
+                  <td>{{ u.user_id }}</td>
+                  <td>{{ roleLabel(u.role) }}</td>
+                  <td>
+                    <button class="btn view-btn" @click="openViewUser(u)">查看</button>
+                    <button class="btn change-btn" @click="openChangePwd(u)">修改密码</button>
+                    <button class="btn danger" @click="doDeleteUser(u)">删除</button>
+                  </td>
+                </tr>
+                <tr v-if="!usersLoading && filteredUsers.length === 0"><td colspan="4">暂无账户</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 新增账号模态 -->
+          <div v-if="addModalVisible" class="modal-overlay">
+            <div class="modal-window modal-medium add-user-modal">
+              <div class="modal-header">
+                <h3>添加用户</h3>
+                <button class="close-btn" @click="addModalVisible = false">X</button>
+              </div>
+              <div class="modal-body">
+                <div class="form-group">
+                  <label>用户名</label>
+                  <input v-model="addForm.user_name" placeholder="请输入用户名" />
+                </div>
+                <div class="form-group">
+                  <label>角色</label>
+                  <select v-model="addForm.role">
+                    <option value="">请选择角色</option>
+                    <option v-for="r in roles" :key="r.value" :value="r.value">{{ r.label }}</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>初始密码</label>
+                  <input type="password" v-model="addForm.password" placeholder="请设置初始密码" />
+                </div>
+              </div>
+              <div class="modal-footer add-modal-footer">
+                <!-- 改为与“发送”按钮一致的蓝色样式 -->
+                <button class="btn theme-submit" @click="submitAdd">保存用户</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 修改密码模态（与新增用户样式一致） -->
+          <div v-if="pwdModalVisible" class="modal-overlay">
+            <div class="modal-window add-user-modal">
+              <div class="modal-header">
+                <h3>修改密码</h3>
+                <button class="close-btn" @click="pwdModalVisible = false">X</button>
+              </div>
+              <div class="modal-body">
+                <div class="form-group">
+                  <label>新密码</label>
+                  <input type="password" v-model="pwdForm.new_password" placeholder="请输入新密码" />
+                </div>
+              </div>
+              <div class="modal-footer modal-footer-centered">
+                <button class="btn theme-submit" @click="submitChangePwd">提交</button>
+              </div>
+            </div>
+          </div>
+          <!-- 查看用户模态（只读，样式与新增用户一致，显示密码） -->
+          <div v-if="viewModalVisible" class="modal-overlay">
+            <div class="modal-window add-user-modal">
+              <div class="modal-header">
+                <h3>用户信息</h3>
+                <button class="close-btn icon-btn" @click="closeViewUser">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+              <div class="modal-body">
+                <div v-if="!viewUser">无用户信息</div>
+                <div v-else>
+                  <div class="form-group">
+                    <label class="form-label">用户名</label>
+                    <input class="form-input" :value="viewUser.user_name" disabled />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">用户ID</label>
+                    <input class="form-input" :value="viewUser.user_id" disabled />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">角色</label>
+                    <input class="form-input" :value="roleLabel(viewUser.role)" disabled />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">密码</label>
+                    <input class="form-input" :value="viewUser.password || '——'" disabled />
+                  </div>
+                </div>
+              </div>
+              <div class="modal-footer modal-footer-centered">
+                
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- 报错处理模态（数据输入员专用） - 已移除，改为全屏展示 -->
+      <!-- <div v-if="errorModalVisible" class="modal-overlay"> ... </div> -->
+
+      <!-- 发送报错编辑/确认模态（业务/质量/设备/实验室人员） -->
+      <div v-if="sendModalVisible" class="modal-overlay">
+        <div class="modal-window modal-small">
+          <div class="modal-header">
+            <h3>提交标准报错</h3>
+            <button class="close-btn" @click="sendModalVisible=false">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="form-label">标准编号</label>
+              <input v-model="sendForm.standard_no" class="form-input" readonly />
+            </div>
+            <div class="form-group">
+              <label class="form-label">报错描述</label>
+              <textarea v-model="sendForm.error_desc" rows="5" class="form-input" placeholder="请详细描述标准内容错误..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer modal-footer-centered">
+            <button class="btn" @click="sendModalVisible=false">取消</button>
+            <button class="btn primary" @click="confirmSendError">提交报错</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 报错处理结果填写模态（数据输入员） -->
+      <div v-if="processModalVisible" class="modal-overlay">
+        <div class="modal-window modal-small">
+          <div class="modal-header">
+            <h3>处理报错反馈</h3>
+            <button class="close-btn" @click="processModalVisible=false">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="form-label">处理结果</label>
+              <select v-model="processForm.result" class="form-input">
+                <option value="确认错误并修改">确认错误并修改</option>
+                <option value="驳回报错">驳回报错</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">反馈说明</label>
+              <textarea v-model="processForm.feedback" rows="4" class="form-input" placeholder="请输入处理说明..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer modal-footer-centered">
+            <button class="btn" @click="processModalVisible=false">取消</button>
+            <button class="btn primary" @click="submitProcessError">确认处理</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 通用确认模态 -->
+      <div v-if="confirmModalVisible" class="modal-overlay">
+        <div class="modal-window modal-confirm">
+          <div class="modal-header no-border">
+            <h3>删除确认</h3>
+            <button class="close-btn" @click="confirmModalVisible = false">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 1L13 13M1 13L13 1" stroke="#909399" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <div class="modal-body confirm-body">
+            <div class="warning-icon">!</div>
+            <p class="confirm-text">删除后数据无法恢复，您确定删除吗？</p>
+          </div>
+          <div class="modal-footer modal-footer-right no-border">
+            <button class="btn btn-cancel" @click="confirmModalVisible = false">取消</button>
+            <button class="btn btn-confirm" @click="handleConfirmAction">确定</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 成功提示 Toast -->
+      <div v-if="showSuccessToast" class="success-toast">
+        <div class="success-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <span>{{ successToastMsg }}</span>
+      </div>
+
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted, computed } from 'vue';
+import { useRouter } from 'vue-router';
+import '../styles/home.css'; // Import styles here
+import request from '@/utils/request';
+import { searchStandards, addStandard, changeStandard, deleteStandard, getErrorMessages, sendErrorMessage } from '@/api/standard';
+import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/api/admin';
+
+// 1. 路由与基础状态
+const router = useRouter();
+const currentView = ref('standard'); // 默认进入标准数据库页面
+const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || '{"user_name":"","role":1}'));
+// sidebar collapsed state
+const sidebarCollapsed = ref(false);
+
+const toggleSidebar = () => {
+  sidebarCollapsed.value = !sidebarCollapsed.value;
+};
+
+// 2. 检索功能相关状态与方法
+const searchForm = reactive({
+  standard_no: '' // 与后端接口参数名一致（搜索关键词）
+});
+const searchResult = ref([]); // 存储搜索结果
+const isSearching = ref(false); // 搜索加载状态
+const hasSearched = ref(false); // 标记是否执行过搜索
+// 详情模态状态
+const detailModalVisible = ref(false);
+const detailData = ref(null);
+const detailLoading = ref(false);
+
+// 新增/编辑标准模态相关
+const standardModalVisible = ref(false);
+const isEditingStandard = ref(false);
+const standardForm = reactive({ standard_no: '', standard_name: '', appendices: [{ appendix_id: '', appendix_data: '' }] });
+
+// 报错处理模态
+const errorModalVisible = ref(false);
+const errorList = ref([]);
+// 发送报错确认模态（管理员用于编辑/确认后发送）
+const sendModalVisible = ref(false);
+const sendForm = reactive({ standard_no: '', error_desc: '' });
+
+// 通用确认模态状态
+const confirmModalVisible = ref(false);
+const confirmCallback = ref(null);
+
+const showConfirm = (callback) => {
+  confirmCallback.value = callback;
+  confirmModalVisible.value = true;
+};
+
+const handleConfirmAction = async () => {
+  if (confirmCallback.value) {
+    await confirmCallback.value();
+  }
+  confirmModalVisible.value = false;
+};
+
+// 成功提示 Toast 状态
+const showSuccessToast = ref(false);
+const successToastMsg = ref('删除成功');
+
+const triggerSuccessToast = (msg = '删除成功') => {
+  successToastMsg.value = msg;
+  showSuccessToast.value = true;
+  setTimeout(() => {
+    showSuccessToast.value = false;
+  }, 3000);
+};
+
+// 处理标准库检索（对接后端接口：/standard/search）
+const handleSearch = async () => {
+  try {
+    isSearching.value = true; // 开始加载
+    hasSearched.value = true;
+    // 使用 api 模块的搜索方法（内部会根据 mock 开关返回模拟或真实数据）
+    const response = await searchStandards(searchForm.standard_no);
+    if (response.code === 200) {
+      searchResult.value = Array.isArray(response.data) ? response.data : (response.data ? [response.data] : []);
+    } else {
+      searchResult.value = [];
+      alert('搜索失败：' + (response.message || '未知错误'));
+    }
+  } catch (error) {
+    searchResult.value = [];
+    alert('网络错误，请稍后重试');
+  } finally {
+    isSearching.value = false; // 结束加载
+  }
+};
+
+// 页面初始化时加载默认列表（空关键字会触发 API 返回默认数据）
+onMounted(async () => {
+  try {
+    isSearching.value = true;
+    hasSearched.value = true;
+    const res = await searchStandards('');
+    if (res.code === 200) {
+      searchResult.value = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+    }
+  } finally {
+    isSearching.value = false;
+  }
+});
+
+// 3. 详情、编辑功能（预留）
+const handleViewDetail = async (standard_no) => {
+  if (!standard_no) {
+    alert('未提供标准编号，无法查看详情');
+    return;
+  }
+  // 打开模态并异步加载详情（以 Excel 风格表格展示）
+  detailModalVisible.value = true;
+  detailLoading.value = true;
+  detailData.value = null;
+  try {
+    const { getStandardDetail } = await import('@/api/standard');
+    const res = await getStandardDetail(standard_no);
+    if (res.code === 200) {
+      detailData.value = res.data;
+    } else {
+      detailData.value = { error: res.message || '获取详情失败' };
+    }
+  } catch (err) {
+    detailData.value = { error: '网络错误，请稍后重试' };
+  } finally {
+    detailLoading.value = false;
+  }
+};
+
+const closeDetailModal = () => {
+  detailModalVisible.value = false;
+  detailData.value = null;
+};
+const handleEdit = (id) => {
+  // find item by id or standard_no
+  const item = searchResult.value.find(x => x.id === id || x.standard_no === id);
+  if (!item) {
+    alert('未找到要编辑的标准');
+    return;
+  }
+  isEditingStandard.value = true;
+  standardForm.standard_no = item.standard_no || '';
+  standardForm.standard_name = item.standard_name || '';
+  // mock: if item contains appendices array use it, otherwise reset to one empty entry
+  if (item.appendices && Array.isArray(item.appendices) && item.appendices.length>0) {
+    standardForm.appendices = item.appendices.map(a => ({ appendix_id: a.appendix_id, appendix_data: a.appendix_data }));
+  } else {
+    standardForm.appendices = [{ appendix_id: '', appendix_data: '' }];
+  }
+  standardModalVisible.value = true;
+};
+
+const openNewStandard = () => {
+  isEditingStandard.value = false;
+  standardForm.standard_no = '';
+  standardForm.standard_name = '';
+  standardForm.appendices = [{ appendix_id: '', appendix_data: '' }];
+  standardModalVisible.value = true;
+};
+
+const submitStandard = async () => {
+  // validate and normalize appendices array to match backend spec
+  const appendices = (standardForm.appendices || []).map((a, idx) => {
+    const rawId = (a.appendix_id === '' || a.appendix_id === null || a.appendix_id === undefined) ? idx : a.appendix_id;
+    return { appendix_id: Number(rawId), appendix_data: (a.appendix_data || '').toString() };
+  }).filter(a => a.appendix_data && a.appendix_data.trim() !== '');
+
+  // ensure appendix_id are numbers (if not, try coercion)
+  for (const a of appendices) {
+    if (Number.isNaN(a.appendix_id)) {
+      alert('附录 ID 必须为数字');
+      return;
+    }
+  }
+
+  try {
+    if (isEditingStandard.value) {
+      const res = await changeStandard({ standard_no: standardForm.standard_no, appendices });
+      if (res.code === 200) {
+        triggerSuccessToast('修改成功');
+        standardModalVisible.value = false;
+        await handleSearch();
+      } else {
+        alert('修改失败：' + (res.message || '未知错误'));
+      }
+    } else {
+      const res = await addStandard({ standard_no: standardForm.standard_no, standard_name: standardForm.standard_name, appendices });
+      if (res.code === 200) {
+        triggerSuccessToast('添加成功');
+        standardModalVisible.value = false;
+        await handleSearch();
+      } else {
+        alert('新增失败：' + (res.message || '未知错误'));
+      }
+    }
+  } catch (e) {
+    alert('网络错误，请稍后重试');
+  }
+};
+
+// 报错处理
+const loadErrorMessages = async () => {
+  try {
+    const res = await getErrorMessages();
+    if (res.code === 200) {
+      errorList.value = res.data || [];
+    } else {
+      alert('获取报错信息失败：' + (res.message || '未知错误'));
+    }
+  } catch (e) {
+    alert('网络错误，获取报错信息失败');
+  }
+};
+
+const openErrorManagement = async () => {
+  currentView.value = 'error';
+  await loadErrorMessages();
+};
+
+const submitProcessError = async () => {
+  if (!processForm.feedback.trim()) {
+    alert('请填写反馈说明');
+    return;
+  }
+  // 模拟处理逻辑，因为没有提供具体的处理接口
+  // 实际项目中应调用类似 /process_error_message 的接口
+  triggerSuccessToast(`报错【${processForm.standard_no}】已处理`);
+  processModalVisible.value = false;
+  // 刷新列表
+  await loadErrorMessages();
+};
+
+// ---- 管理员账户管理（system 页面） ----
+const users = ref([]);
+const usersLoading = ref(false);
+const roles = ref([]);
+
+const addModalVisible = ref(false);
+const addForm = reactive({ user_name: '', password: '', role: '' });
+
+const pwdModalVisible = ref(false);
+const pwdForm = reactive({ user_id: '', new_password: '' });
+
+const loadUsers = async () => {
+  usersLoading.value = true;
+  try {
+    const res = await checkCount();
+    if (res.code === 200) {
+      users.value = Array.isArray(res.counts) ? res.counts : [];
+    } else {
+      alert('获取用户列表失败：' + (res.message || '未知错误'));
+    }
+    // 同步加载角色表
+    try {
+      const r = await getRoles();
+      if (r.code === 200) roles.value = r.data || [];
+    } catch (e) {
+      // ignore
+    }
+  } catch (e) {
+    alert('网络错误，获取用户列表失败');
+  } finally {
+    usersLoading.value = false;
+  }
+};
+
+const openAddModal = () => {
+  addForm.user_name = '';
+  addForm.password = '';
+  addForm.role = '';
+  // 确保角色列表已加载（如果尚未加载则从后端获取）
+  (async () => {
+    try {
+      if (!roles.value || roles.value.length === 0) {
+        const r = await getRoles();
+        if (r && r.code === 200) roles.value = r.data || [];
+      }
+    } catch (e) {
+      // ignore - 保持默认角色值
+    } finally {
+      addModalVisible.value = true;
+    }
+  })();
+};
+
+const submitAdd = async () => {
+  try {
+    // 前端校验：必须选择角色
+    if (addForm.role === '' || addForm.role === null || addForm.role === undefined) {
+      alert('请选择角色');
+      return;
+    }
+    const res = await addCount({ user_name: addForm.user_name, password: addForm.password, role: addForm.role });
+    if (res.code === 200) {
+      triggerSuccessToast('添加成功');
+      addModalVisible.value = false;
+      await loadUsers();
+    } else {
+      alert('添加失败：' + (res.message || '未知错误'));
+    }
+  } catch (e) {
+    alert('网络错误，添加失败');
+  }
+};
+
+const doDeleteUser = (user) => {
+  showConfirm(async () => {
+    try {
+      const res = await deleteCount({ user_id: user.user_id });
+      if (res.code === 200) {
+        triggerSuccessToast();
+        await loadUsers();
+      } else {
+        alert('删除失败：' + (res.message || '未知错误'));
+      }
+    } catch (e) {
+      alert('网络错误，删除失败');
+    }
+  });
+};
+
+const openChangePwd = (user) => {
+  pwdForm.user_id = user.user_id;
+  pwdForm.new_password = '';
+  pwdModalVisible.value = true;
+};
+
+// 查看用户只读模态
+const viewModalVisible = ref(false);
+const viewUser = ref(null);
+const openViewUser = (user) => {
+  viewUser.value = user;
+  viewModalVisible.value = true;
+};
+
+const closeViewUser = () => {
+  viewModalVisible.value = false;
+  viewUser.value = null;
+};
+
+const submitChangePwd = async () => {
+  try {
+    const res = await changePassword({ user_id: pwdForm.user_id, new_password: pwdForm.new_password });
+    if (res.code === 200) {
+      triggerSuccessToast('密码修改成功');
+      pwdModalVisible.value = false;
+    } else {
+      alert('修改失败：' + (res.message || '未知错误'));
+    }
+  } catch (e) {
+    alert('网络错误，修改失败');
+  }
+};
+
+// admin helpers
+const adminSearch = ref('');
+const filteredUsers = computed(() => {
+  if (!adminSearch.value) return users.value;
+  return users.value.filter(u => u.user_name.toLowerCase().includes(adminSearch.value.toLowerCase()));
+});
+
+const roleLabel = (role) => {
+  const r = roles.value.find(x => x.value === role);
+  return r ? r.label : (role === 1 ? '管理员' : '未知');
+};
+
+// 4. 退出登录功能
+const handleLogout = () => {
+  localStorage.removeItem('userInfo'); // 清除本地用户信息
+  router.push('/login'); // 跳转到登录页
+};
+
+// 5. 修改密码功能（补充完整状态变量）
+// 密码表单数据（与后端接口参数一致）
+const passwordForm = reactive({
+  Old_password: '', // 旧密码
+  New_password: ''  // 新密码
+});
+const confirmPassword = ref(''); // 确认新密码（前端校验用）
+const confirmError = ref(''); // 两次密码不一致的错误提示
+const errorMsg = ref(''); // 接口错误提示
+const successMsg = ref(''); // 成功提示
+const isLoading = ref(false); // 修改密码按钮加载状态
+
+// 处理修改密码（对接后端接口：POST /user/password）
+const handleUpdatePassword = async () => {
+  try {
+    isLoading.value = true;
+    errorMsg.value = '';
+    successMsg.value = '';
+
+    // 前端预校验：两次密码是否一致
+    if (passwordForm.New_password !== confirmPassword.value) {
+      confirmError.value = '两次输入的新密码不一致';
+      isLoading.value = false;
+      return;
+    }
+
+    // 调用后端修改密码接口
+    const response = await request.post('/user/password', passwordForm);
+    if (response.code === 200) {
+      successMsg.value = '密码修改成功！3秒后返回首页';
+      // 清空表单
+      passwordForm.Old_password = '';
+      passwordForm.New_password = '';
+      confirmPassword.value = '';
+      // 3秒后自动返回首页
+      setTimeout(() => {
+        currentView.value = 'home';
+      }, 3000);
+    } else {
+      errorMsg.value = response.message || '修改失败，请重试';
+    }
+  } catch (error) {
+    errorMsg.value = '网络错误，请检查接口地址或后端服务是否正常';
+  } finally {
+    isLoading.value = false; // 结束加载
+  }
+};
+
+const doDeleteStandard = (item) => {
+  showConfirm(async () => {
+    try {
+      const res = await deleteStandard({ standard_no: item.standard_no });
+      if (res.code === 200) {
+        triggerSuccessToast();
+        await handleSearch();
+      } else {
+        alert('删除失败：' + (res.message || '未知错误'));
+      }
+    } catch (e) {
+      alert('网络错误，删除失败');
+    }
+  });
+};
+
+const doSendError = async (msg) => {
+  try {
+    const res = await sendErrorMessage({ standard_no: msg.standard_no, error_desc: msg.error_desc || '人工发送' });
+    if (res.code === 200) {
+      triggerSuccessToast('发送成功');
+    } else {
+      alert('发送失败：' + (res.message || '未知错误'));
+    }
+  } catch (e) {
+    alert('网络错误，发送失败');
+  }
+};
+
+const openSendModal = (msg) => {
+  sendForm.standard_no = msg.standard_no || '';
+  sendForm.error_desc = ''; // Reset description for new report
+  sendModalVisible.value = true;
+};
+
+const confirmSendError = async () => {
+  if (!sendForm.error_desc.trim()) {
+    alert('请填写报错描述');
+    return;
+  }
+  try {
+    const res = await sendErrorMessage({ standard_no: sendForm.standard_no, error_desc: sendForm.error_desc });
+    if (res.code === 200) {
+      triggerSuccessToast('报错已提交');
+      sendModalVisible.value = false;
+    } else {
+      alert('提交失败：' + (res.message || '未知错误'));
+    }
+  } catch (e) {
+    alert('网络错误，提交失败');
+  }
+};
+
+// 数据输入员处理报错
+const processModalVisible = ref(false);
+const processForm = reactive({ standard_no: '', result: '确认错误并修改', feedback: '' });
+const currentErrorItem = ref(null);
+
+const handleProcessError = (item, actionType) => {
+  currentErrorItem.value = item;
+  processForm.standard_no = item.standard_no;
+  processForm.result = actionType || '确认错误并修改';
+  processForm.feedback = '';
+  processModalVisible.value = true;
+};
+</script>
+
+<style scoped>
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.modal-window {
+  background: #fff;
+  width: 760px;
+  max-width: 95%;
+  border-radius: 6px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: 85vh;
+}
+/* portrait modal used for detail view: taller than wide, centered and responsive */
+.modal-portrait {
+  width: 520px;
+  /* allow height to grow/shrink with content, but cap at viewport */
+  height: auto;
+  max-width: 94%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+/* different modal sizes for various admin dialogs */
+.modal-small { width: 460px; }
+.modal-medium { width: 90%; max-width: 420px; min-height: auto; }
+.modal-compact { width: 520px; }
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid #eef2f6;
+}
+.modal-header h3 { margin: 0; font-size: 18px; color: #333; }
+/* .close-btn removed, using global style in home.css */
+.modal-body {
+  padding: 18px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.modal-footer {
+  padding: 12px 18px;
+  border-top: 1px solid #eef2f6;
+  text-align: right;
+}
+.modal-footer.modal-footer-centered { text-align: center; display:flex; justify-content:center; gap:12px; }
+.add-modal-footer { display:flex; justify-content:center; gap:12px; padding-left:18px; }
+.btn.success { background: linear-gradient(180deg,#34d399,#10b981); color: #fff; border-color: rgba(16,185,129,0.9); }
+.btn.success:hover { filter: brightness(1.03); }
+.error-text { color: #dc2626; }
+
+/* Excel-like table styling */
+.excel-table { width: 100%; border-collapse: collapse; background: #fff; }
+.excel-table th, .excel-table td {
+  border: 1px solid #e6edf3;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #1f2937;
+}
+.excel-table thead th { background: #f8fafc; font-weight: 600; }
+.excel-table tbody tr:hover { background: #fbfdff; }
+
+/* Confirm Modal Styling */
+.modal-confirm {
+  width: 420px;
+  max-width: 90%;
+  padding-bottom: 10px;
+}
+.modal-header.no-border { border-bottom: none; padding: 20px 20px 10px; }
+.modal-footer.no-border { border-top: none; padding: 10px 20px 20px; }
+.modal-footer-right { display: flex; justify-content: flex-end; gap: 12px; }
+
+.confirm-body {
+  display: flex;
+  align-items: center;
+  padding: 10px 20px 20px;
+}
+.warning-icon {
+  width: 24px;
+  height: 24px;
+  background: #ff9900; /* Orange/Yellow warning color */
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 16px;
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+.confirm-text {
+  font-size: 14px;
+  color: #606266;
+  margin: 0;
+}
+
+.btn-cancel {
+  background: #fff;
+  border: 1px solid #dcdfe6;
+  color: #606266;
+}
+.btn-cancel:hover {
+  color: #409eff;
+  border-color: #c6e2ff;
+  background-color: #ecf5ff;
+}
+.btn-confirm {
+  background: #005bd4; /* Blue */
+  border: 1px solid #005bd4;
+  color: #fff;
+}
+.btn-confirm:hover {
+  background: #004db3;
+  border-color: #004db3;
+}
+
+/* Success Toast Styling - Moved to home.css for global consistency */
+/* .success-toast removed to prevent conflict with global MD3 styles */
+
+
+/* Admin area styling */
+.admin-toolbar { margin: 12px 0 16px; }
+.admin-table .result-table { width: 100%; border-collapse: collapse; background: #fff; }
+.admin-table .result-table thead th { background: #f3f6f9; padding: 12px; color: #334155; text-align: left; }
+.admin-table .result-table td { padding: 12px; border-bottom: 1px solid #eef2f6; }
+.admin-table .result-table tr:hover td { background: #fbfdff; }
+
+/* Form inputs in modal */
+.modal-body .form-group { margin-bottom: 12px; }
+.modal-body label { display: block; margin-bottom: 6px; color: #374151; }
+.modal-body input, .modal-body select { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 4px; }
+
+.content-system { padding: 16px; }
+.page-title { margin-bottom: 12px; }
+
+.add-user-modal { width: 380px; }
+
+</style>
