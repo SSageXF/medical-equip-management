@@ -4,6 +4,16 @@ import axios from 'axios'
 // ================= 纯前端开发模式配置 =================
 const IS_MOCK = true // 设置为 true 开启纯前端模式，不依赖后端
 
+// 模拟用户数据库（用于旧密码验证）
+const MOCK_USERS = {
+  'admin': { user_id: 'admin', password: '123456', role: 1 },
+  'input_user': { user_id: 'input_user', password: '123456', role: 2 },
+  'business_user': { user_id: 'business_user', password: '123456', role: 3 },
+  'quality_user': { user_id: 'quality_user', password: '123456', role: 4 },
+  'device_user': { user_id: 'device_user', password: '123456', role: 5 },
+  'lab_user': { user_id: 'lab_user', password: '123456', role: 6 }
+}
+
 // Mock 数据定义
 const MOCK_DATA = {
   '/checkCount/checkCount': {
@@ -50,14 +60,61 @@ if (IS_MOCK) {
     // 模拟网络延迟
     await new Promise(resolve => setTimeout(resolve, 300))
 
-    // 查找匹配的 Mock 数据
     let responseData = { code: 404, message: '未找到Mock数据' }
     
-    // 简单匹配逻辑：检查 URL 是否包含 Key
-    for (const key in MOCK_DATA) {
-      if (config.url.includes(key)) {
-        responseData = MOCK_DATA[key]
-        break
+    // 特殊处理：修改密码请求 - 需要验证旧密码
+    if (config.url.includes('/user/password') && config.method === 'post') {
+      const { Old_password, New_password } = config.data || {}
+      const currentUser = localStorage.getItem('userInfo')
+      
+      if (!currentUser) {
+        return {
+          data: { code: 401, message: '请先登录' },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          request: {}
+        }
+      }
+
+      const user = JSON.parse(currentUser)
+      const mockUser = MOCK_USERS[user.user_name]
+
+      // 验证旧密码
+      if (!mockUser || mockUser.password !== Old_password) {
+        return {
+          data: { code: 401, message: '旧密码错误' },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          request: {}
+        }
+      }
+
+      // 验证新密码是否与旧密码相同
+      if (Old_password === New_password) {
+        return {
+          data: { code: 400, message: '新密码不能与旧密码相同' },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+          request: {}
+        }
+      }
+
+      // 密码修改成功，更新模拟数据库
+      mockUser.password = New_password
+      responseData = { code: 200, message: '密码修改成功' }
+    } else {
+      // 简单匹配逻辑：检查 URL 是否包含 Key
+      for (const key in MOCK_DATA) {
+        if (config.url.includes(key)) {
+          responseData = MOCK_DATA[key]
+          break
+        }
       }
     }
 

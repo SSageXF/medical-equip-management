@@ -12,14 +12,26 @@
     </header>
 
   <!-- 主体内容：左侧导航 + 右侧数据区域 -->
+  <!-- 收缩/展开按钮 -->
+  <button class="sidebar-collapse-btn" @click="toggleSidebar" :aria-expanded="!sidebarCollapsed">
+    <svg v-if="!sidebarCollapsed" width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
   <div class="home-main" :class="{ 'aside-collapsed': sidebarCollapsed }">
       <!-- 左侧导航栏 -->
       <aside class="home-aside">
         <div class="aside-top">
-          <button class="aside-toggle" @click="toggleSidebar" :aria-expanded="!sidebarCollapsed">
-            <svg v-if="!sidebarCollapsed" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <div class="logo-area">
+            <div class="logo-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M19 3H5C3.89543 3 3 3.89543 3 5V19C3 20.1046 3.89543 21 5 21H19C20.1046 21 21 20.1046 21 19V5C21 3.89543 20.1046 3 19 3Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M12 8V16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M8 12H16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span class="logo-text">医械标准库</span>
+          </div>
         </div>
         <nav>
           <ul>
@@ -216,53 +228,123 @@
         </div>
         <div v-if="currentView === 'changePassword'" class="content-change-password">
           <div class="change-password-card">
-            <h2 class="card-title">修改密码</h2>
+            <!-- 顶部图标和标题 -->
+            <div class="card-header">
+              <div class="header-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="3" y="11" width="18" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="12" cy="16" r="1.5" fill="currentColor"/>
+                </svg>
+              </div>
+              <h2 class="card-title">修改密码</h2>
+            </div>
             
             <form class="password-form" @submit.prevent="handleUpdatePassword">
+              <!-- 旧密码 -->
               <div class="form-group">
-                <label for="oldPassword" class="form-label">旧密码</label>
-                <input
-                  type="password"
-                  id="oldPassword"
-                  v-model="passwordForm.Old_password"
-                  class="form-input"
-                  placeholder="请输入旧密码"
-                  required
-                >
+                <label for="oldPassword" class="form-label">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2C9.24 2 7 4.24 7 7v4H5c-1.1 0-2 .9-2 2v9c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-9c0-1.1-.9-2-2-2h-2V7c0-2.76-2.24-5-5-5zm0 2c1.66 0 3 1.34 3 3v4H9V7c0-1.66 1.34-3 3-3z" fill="currentColor" opacity="0.6"/></svg>
+                  旧密码
+                </label>
+                <div class="input-wrapper">
+                  <input
+                    :type="showOldPwd ? 'text' : 'password'"
+                    id="oldPassword"
+                    v-model="passwordForm.Old_password"
+                    class="form-input"
+                    placeholder="请输入当前密码"
+                    required
+                  >
+                  <button type="button" class="toggle-pwd" @click="showOldPwd = !showOldPwd">
+                    <svg v-if="!showOldPwd" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="currentColor"/></svg>
+                    <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" fill="currentColor"/></svg>
+                  </button>
+                </div>
               </div>
               
+              <!-- 新密码 -->
               <div class="form-group">
-                <label for="newPassword" class="form-label">新密码</label>
-                <input
-                  type="password"
-                  id="newPassword"
-                  v-model="passwordForm.New_password"
-                  class="form-input"
-                  placeholder="请输入新密码（至少6位）"
-                  required
-                  minlength="6"
-                >
+                <label for="newPassword" class="form-label">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z" fill="currentColor" opacity="0.6"/></svg>
+                  新密码
+                </label>
+                <div class="input-wrapper">
+                  <input
+                    :type="showNewPwd ? 'text' : 'password'"
+                    id="newPassword"
+                    v-model="passwordForm.New_password"
+                    class="form-input"
+                    placeholder="请输入新密码（至少6位）"
+                    required
+                    minlength="6"
+                  >
+                  <button type="button" class="toggle-pwd" @click="showNewPwd = !showNewPwd">
+                    <svg v-if="!showNewPwd" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="currentColor"/></svg>
+                    <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" fill="currentColor"/></svg>
+                  </button>
+                </div>
+                <!-- 密码强度指示器 -->
+                <div class="password-strength" v-if="passwordForm.New_password">
+                  <div class="strength-bar">
+                    <div class="strength-fill" :class="passwordStrength.level" :style="{ width: passwordStrength.percent + '%' }"></div>
+                  </div>
+                  <span class="strength-text" :class="passwordStrength.level">{{ passwordStrength.text }}</span>
+                </div>
               </div>
               
+              <!-- 确认新密码 -->
               <div class="form-group">
-                <label for="confirmPassword" class="form-label">确认新密码</label>
-                <input
-                  type="password"
-                  id="confirmPassword"
-                  v-model="confirmPassword"
-                  class="form-input"
-                  placeholder="请再次输入新密码"
-                  required
-                  minlength="6"
-                >
+                <label for="confirmPassword" class="form-label">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="currentColor" opacity="0.6"/></svg>
+                  确认新密码
+                </label>
+                <div class="input-wrapper">
+                  <input
+                    :type="showConfirmPwd ? 'text' : 'password'"
+                    id="confirmPassword"
+                    v-model="confirmPassword"
+                    class="form-input"
+                    :class="{ 'input-error': confirmError, 'input-success': confirmPassword && !confirmError }"
+                    placeholder="请再次输入新密码"
+                    required
+                    minlength="6"
+                  >
+                  <button type="button" class="toggle-pwd" @click="showConfirmPwd = !showConfirmPwd">
+                    <svg v-if="!showConfirmPwd" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="currentColor"/></svg>
+                    <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" fill="currentColor"/></svg>
+                  </button>
+                  <svg v-if="confirmPassword && !confirmError" class="check-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="#146c2e"/></svg>
+                </div>
                 <p class="error-text" v-if="confirmError">{{ confirmError }}</p>
               </div>
               
-              <p class="global-error" v-if="errorMsg">{{ errorMsg }}</p>
-              <p class="success-text" v-if="successMsg">{{ successMsg }}</p>
+              <!-- 提示信息 -->
+              <div class="tips-box">
+                <div class="tip-item">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" fill="currentColor"/></svg>
+                  <span>密码长度至少6位</span>
+                </div>
+                <div class="tip-item">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" fill="currentColor"/></svg>
+                  <span>建议使用字母、数字和符号的组合</span>
+                </div>
+              </div>
               
+              <!-- 全局提示 -->
+              <div class="message-box error" v-if="errorMsg">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" fill="currentColor"/></svg>
+                <span>{{ errorMsg }}</span>
+              </div>
+              <div class="message-box success" v-if="successMsg">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="currentColor"/></svg>
+                <span>{{ successMsg }}</span>
+              </div>
+              
+              <!-- 按钮区 -->
               <div class="btn-group">
-                <button type="submit" class="submit-btn" :disabled="isLoading">
+                <button type="submit" class="submit-btn" :disabled="isLoading || !passwordForm.Old_password || !passwordForm.New_password || !confirmPassword">
+                  <svg v-if="isLoading" class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="31.4 31.4" stroke-linecap="round"/></svg>
                   <span v-if="isLoading">提交中...</span>
                   <span v-else>确认修改</span>
                 </button>
@@ -513,7 +595,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue';
+import { ref, reactive, onMounted, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import '../styles/home.css'; // Import styles here
 import request from '@/utils/request';
@@ -529,6 +611,12 @@ const sidebarCollapsed = ref(false);
 
 const toggleSidebar = () => {
   sidebarCollapsed.value = !sidebarCollapsed.value;
+  // 同步更新 body 的 class，用于 CSS 选择器
+  if (sidebarCollapsed.value) {
+    document.body.classList.add('sidebar-collapsed');
+  } else {
+    document.body.classList.remove('sidebar-collapsed');
+  }
 };
 
 // 2. 检索功能相关状态与方法
@@ -897,6 +985,41 @@ const confirmError = ref(''); // 两次密码不一致的错误提示
 const errorMsg = ref(''); // 接口错误提示
 const successMsg = ref(''); // 成功提示
 const isLoading = ref(false); // 修改密码按钮加载状态
+
+// 密码显示/隐藏控制
+const showOldPwd = ref(false);
+const showNewPwd = ref(false);
+const showConfirmPwd = ref(false);
+
+// 密码强度计算
+const passwordStrength = computed(() => {
+  const pwd = passwordForm.New_password;
+  if (!pwd) return { level: '', text: '', percent: 0 };
+  
+  let score = 0;
+  if (pwd.length >= 6) score += 1;
+  if (pwd.length >= 10) score += 1;
+  if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score += 1;
+  if (/\d/.test(pwd)) score += 1;
+  if (/[!@#$%^&*(),.?":{}|<>]/.test(pwd)) score += 1;
+  
+  if (score <= 1) return { level: 'weak', text: '弱', percent: 25 };
+  if (score <= 2) return { level: 'fair', text: '一般', percent: 50 };
+  if (score <= 3) return { level: 'good', text: '良好', percent: 75 };
+  return { level: 'strong', text: '强', percent: 100 };
+});
+
+// 监听密码字段变化，实时验证密码一致性
+watch(
+  [() => passwordForm.New_password, confirmPassword],
+  ([newPwd, confirmPwd]) => {
+    if (confirmPwd && newPwd !== confirmPwd) {
+      confirmError.value = '两次输入的新密码不一致';
+    } else {
+      confirmError.value = '';
+    }
+  }
+);
 
 // 处理修改密码（对接后端接口：POST /user/password）
 const handleUpdatePassword = async () => {
