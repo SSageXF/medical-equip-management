@@ -146,8 +146,8 @@
                     <h3>{{ isEditingStandard ? '修改标准 - 在线编辑' : '新增标准' }}</h3>
                     <!-- 编辑模式下，保存按钮移到顶部 -->
                     <div v-if="isEditingStandard" style="display:flex;gap:8px;">
-                      <button class="btn theme-submit" @click="submitStandard" style="padding: 4px 12px; font-size: 13px;">保存修改</button>
-                      <button class="btn" @click="standardModalVisible = false" style="padding: 4px 12px; font-size: 13px;">取消</button>
+                      <button class="btn theme-submit header-primary-btn" @click="submitStandard" style="padding: 4px 12px; font-size: 13px;">保存修改</button>
+                      <button class="btn header-primary-btn" @click="standardModalVisible = false" style="padding: 4px 12px; font-size: 13px;">取消</button>
                     </div>
                   </div>
                   <button class="close-btn" @click="standardModalVisible = false">X</button>
@@ -204,14 +204,8 @@
               </div>
               <div class="modal-body" style="padding: 0; flex: 1; display: flex; flex-direction: column; max-height: none;">
                 <div v-if="detailLoading" style="padding: 20px;">加载中...</div>
-                <div v-else style="flex: 1; height: 100%;">
-                  <!-- Excel 预览组件 -->
-                  <VueOfficeExcel
-                    :src="excelSrc"
-                    style="height: 100%; width: 100%;"
-                    @rendered="() => console.log('Excel渲染完成')"
-                    @error="() => console.log('Excel渲染失败')"
-                  />
+                <div v-else style="flex: 1; height: 100%; position: relative;">
+                  <div id="luckysheet-preview" style="margin:0px;padding:0px;position:absolute;width:100%;height:100%;left:0;top:0;"></div>
                 </div>
               </div>
             </div>
@@ -534,11 +528,9 @@
                 <svg class="spin" width="32" height="32" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#0b57d0" stroke-width="3" stroke-dasharray="31.4 31.4" stroke-linecap="round"/></svg>
                 <span>正在加载标准文件...</span>
               </div>
-              <VueOfficeExcel
-                v-else
-                :src="excelSrc"
-                style="height: 100%; width: 100%;"
-              />
+              <div v-else style="flex: 1; position: relative; width: 100%; height: 100%;">
+                <div id="luckysheet-send-preview" style="margin:0px;padding:0px;position:absolute;width:100%;height:100%;left: 0px;top: 0px;"></div>
+              </div>
             </div>
             
             <!-- Right: Form -->
@@ -659,12 +651,10 @@
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import VueOfficeExcel from '@vue-office/excel'
-import '@vue-office/excel/lib/index.css'
 import LuckyExcel from 'luckyexcel';
 import '../styles/home.css'; // Import styles here
 import request from '@/utils/request';
-import { searchStandards, changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, exportExcel, uploadExcel, updateStandardExcel } from '@/api/standard';
+import { searchStandards, changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, exportExcel, uploadExcel, deleteFile } from '@/api/standard';
 import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/api/admin';
 
 // 1. 路由与基础状态
@@ -696,7 +686,6 @@ const errorList = ref([]); // 报错信息列表
 const detailModalVisible = ref(false);
 const detailData = ref(null);
 const detailLoading = ref(false);
-const excelSrc = ref(''); // Excel 文件地址
 
 // 新增/编辑标准模态相关
 const standardModalVisible = ref(false);
@@ -815,7 +804,37 @@ const handleViewDetail = async (standard_no) => {
     // 假设 item.id 就是 fileId
     const blob = await exportExcel(item.id);
     if (blob) {
-      excelSrc.value = blob; // VueOfficeExcel 支持直接传 Blob
+      // 使用 LuckyExcel 解析 Blob
+      LuckyExcel.transformExcelToLucky(blob, function(exportJson, luckysheetfile){
+        if(exportJson.sheets==null || exportJson.sheets.length==0){
+            alert("读取excel文件内容失败!");
+            return;
+        }
+        
+        // 初始化 Luckysheet (预览模式)
+        if (window.luckysheet) {
+          // 销毁旧实例，防止冲突
+          window.luckysheet.destroy();
+          
+          window.luckysheet.create({
+            container: 'luckysheet-preview', // 容器 id
+            data: exportJson.sheets,
+            title: exportJson.info.name,
+            lang: 'zh',
+            showinfobar: false,
+            showtoolbar: false, // 隐藏工具栏
+            showsheetbar: true,
+            showstatisticBar: false,
+            sheetFormulaBar: false, // 隐藏公式栏
+            enableAddRow: false,
+            enableAddBackTop: false,
+            allowEdit: false, // 关闭编辑，仅预览
+            allowCopy: false,
+            defaultRowHeight: 24,
+            defaultColWidth: 80
+          });
+        }
+      });
     } else {
       alert('文件加载失败');
     }
@@ -830,7 +849,6 @@ const handleViewDetail = async (standard_no) => {
 const closeDetailModal = () => {
   detailModalVisible.value = false;
   detailData.value = null;
-  excelSrc.value = '';
 };
 const openNewStandard = () => {
   isEditingStandard.value = false;
@@ -841,6 +859,8 @@ const openNewStandard = () => {
   standardModalVisible.value = true;
 };
 
+const currentStandardId = ref(null); // 保存当前编辑的标准ID (fileId)
+
 const handleEdit = async (id) => {
   // find item by id or standard_no
   const item = searchResult.value.find(x => x.id === id || x.standard_no === id);
@@ -848,6 +868,7 @@ const handleEdit = async (id) => {
     alert('未找到要编辑的标准');
     return;
   }
+  currentStandardId.value = item.id; // 保存 fileId
   isEditingStandard.value = true;
   standardForm.standard_no = item.standard_no || '';
   standardForm.standard_name = item.standard_name || '';
@@ -868,6 +889,9 @@ const handleEdit = async (id) => {
         
         // 初始化 Luckysheet
         if (window.luckysheet) {
+          // 销毁旧实例
+          window.luckysheet.destroy();
+          
           window.luckysheet.create({
             container: 'luckysheet', // 容器 id
             data: exportJson.sheets,
@@ -880,8 +904,8 @@ const handleEdit = async (id) => {
             sheetFormulaBar: true,
             enableAddRow: true,
             enableAddBackTop: true,
-            row: 30, // 默认行数，避免过多空白
-            column: 20, // 默认列数
+            // row: 30, // 移除固定行数
+            // column: 20, // 移除固定列数
             defaultRowHeight: 24, // 默认行高
             defaultColWidth: 80, // 默认列宽
           });
@@ -974,19 +998,36 @@ const submitStandard = async () => {
     return;
   }
 
-  // 编辑模式：保存 Luckysheet 数据
+  // 编辑模式：先删除旧文件，再上传新文件
   // 注意：这里我们模拟保存过程，因为前端将 Luckysheet 数据转回 Excel Blob 比较复杂
   // 实际项目中通常会将 JSON 数据传给后端，或者使用 exceljs 在前端转换
   
   // const sheetData = window.luckysheet.getAllSheets(); // 获取所有表格数据
   
+  // 1. 删除旧文件
+  try {
+    if (!currentStandardId.value) {
+      alert('无法获取文件ID，无法执行更新');
+      return;
+    }
+    const delRes = await deleteFile(currentStandardId.value);
+    if (delRes.code !== 200) {
+      alert('删除旧文件失败：' + (delRes.message || '未知错误'));
+      return;
+    }
+  } catch (e) {
+    alert('网络错误，删除旧文件失败');
+    return;
+  }
+
+  // 2. 上传新文件
   const formData = new FormData();
-  formData.append('standard_no', standardForm.standard_no);
-  // 模拟文件流
+  // 模拟文件流 (此处需要集成 Luckysheet 导出逻辑，将 sheetData 转为 Blob)
   formData.append('file', new Blob(['fake excel content'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'updated.xlsx');
 
   try {
-    const res = await updateStandardExcel(formData);
+    // 复用 uploadExcel 接口
+    const res = await uploadExcel(formData);
     if (res.code === 200) {
       triggerSuccessToast('修改保存成功');
       standardModalVisible.value = false;
@@ -1304,8 +1345,37 @@ const openSendModal = async (msg) => {
     console.log('Fetching excel for id:', msg.id);
     const blob = await exportExcel(msg.id);
     if (blob) {
-      console.log('Excel blob loaded', blob);
-      excelSrc.value = blob;
+      // 使用 LuckyExcel 解析 Blob
+      LuckyExcel.transformExcelToLucky(blob, function(exportJson, luckysheetfile){
+        if(exportJson.sheets==null || exportJson.sheets.length==0){
+            alert("读取excel文件内容失败!");
+            return;
+        }
+        
+        // 初始化 Luckysheet (预览模式)
+        if (window.luckysheet) {
+          // 销毁旧实例
+          window.luckysheet.destroy();
+          
+          window.luckysheet.create({
+            container: 'luckysheet-send-preview', // 容器 id
+            data: exportJson.sheets,
+            title: exportJson.info.name,
+            lang: 'zh',
+            showinfobar: false,
+            showtoolbar: false, // 隐藏工具栏
+            showsheetbar: true,
+            showstatisticBar: false,
+            sheetFormulaBar: false, // 隐藏公式栏
+            enableAddRow: false,
+            enableAddBackTop: false,
+            allowEdit: false, // 关闭编辑，仅预览
+            allowCopy: false,
+            defaultRowHeight: 24,
+            defaultColWidth: 80
+          });
+        }
+      });
     } else {
       console.warn('No excel blob returned');
       alert('无法加载标准文件预览');
@@ -1413,6 +1483,45 @@ const openErrorDesc = (item) => {
 /* Force font consistency in Excel preview */
 :deep(.vue-office-excel), :deep(.vue-office-excel *) {
   font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", Arial, sans-serif !important;
+  /* 解决字体不统一问题：强制统一字体大小 */
+  font-size: 14px !important;
+  /* 关键：禁止任何形式的缩放，解决字体变小问题 */
+  transform: none !important;
+  -webkit-transform: none !important;
+  zoom: 1 !important;
+}
+/* 针对单元格内容的特殊处理 */
+:deep(.vue-office-excel td) {
+  white-space: normal !important; /* 允许换行 */
+  word-break: break-all !important; /* 允许单词内换行 */
+  line-height: 1.4 !important; /* 统一行高 */
+  /* 确保内容不被裁剪 */
+  overflow: visible !important;
+}
+
+.cell-preview-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid #e5e7eb;
+  background: #f8fafc;
+  font-size: 13px;
+  line-height: 1.5;
+  max-height: 120px;
+  overflow: hidden;
+}
+.cell-preview-label {
+  color: #6b7280;
+  flex-shrink: 0;
+}
+.cell-preview-text {
+  color: #111827;
+  flex: 1;
+  overflow: auto;
+  max-height: 96px;
+  word-break: break-all;
+  white-space: pre-wrap;
 }
 
 /* different modal sizes for various admin dialogs */
@@ -1431,9 +1540,37 @@ const openErrorDesc = (item) => {
   justify-content: space-between;
   align-items: center;
   padding: 14px 18px;
-  border-bottom: 1px solid #eef2f6;
+  background: linear-gradient(120deg, #1d4ed8, #2563eb, #0ea5e9);
+  color: #fff;
+  border-bottom: none;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.08);
 }
-.modal-header h3 { margin: 0; font-size: 18px; color: #333; }
+.modal-header h3 { margin: 0; font-size: 18px; color: #fff; font-weight: 600; letter-spacing: 0.2px; }
+.modal-header svg { color: #fff; }
+.modal-header .close-btn {
+  color: #fff;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+.modal-header .close-btn:hover { background: rgba(255,255,255,0.2); }
+.modal-header .close-btn svg path { stroke: currentColor; }
+.header-primary-btn {
+  background: #fff !important;
+  color: #0b57d0 !important;
+  border: 1px solid rgba(255,255,255,0.35);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.6);
+}
+.header-primary-btn:hover {
+  background: #f3f7ff !important;
+  color: #0a4ec0 !important;
+}
 /* .close-btn removed, using global style in home.css */
 .modal-body {
   padding: 18px;
@@ -1650,5 +1787,6 @@ const openErrorDesc = (item) => {
   color: #747775;
   gap: 16px;
 }
+
 
 </style>

@@ -694,17 +694,17 @@ body.sidebar-collapsed .sidebar-collapse-btn {
   box-shadow: var(--elevation-1);
 }
 
-/* Outlined Button (Tertiary) */
+/* New standard button now uses primary filled style and hover like search */
 .new-standard {
-  background-color: transparent;
-  color: var(--md-sys-color-primary);
-  border: 1px solid var(--md-sys-color-outline);
-  padding: 0 23px; /* compensate border */
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  border: none;
+  box-shadow: none;
 }
 .new-standard:hover {
-  background-color: var(--md-sys-color-primary-container);
-  border-color: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
+  background-color: #0b4db5; /* match search hover */
+  box-shadow: var(--elevation-1);
+  transform: translateY(-1px);
 }
 
 /* Danger Button */

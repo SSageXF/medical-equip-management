@@ -271,6 +271,27 @@ export const sendErrorMessage = (payload) => {
 };
 
 /**
+ * 删除文件
+ * 接口: DELETE /error/deletefile/{fileId}
+ */
+export const deleteFile = (fileId) => {
+  if (useMock) {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve({ code: 200, message: '删除成功' });
+      }, 300);
+    });
+  }
+  return request({
+    url: `/error/deletefile/${fileId}`,
+    method: 'delete'
+  }).then(res => {
+    if (res && typeof res === 'object' && 'code' in res) return res;
+    return { code: 200, message: res?.message || '删除成功', data: res?.data ?? res };
+  });
+};
+
+/**
  * 导出 Excel 文件流
  * 接口: GET /api/excel/export/{fileId}
  */
@@ -312,30 +333,6 @@ export const uploadExcel = (formData) => {
   }).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '上传成功', data: res?.data ?? res };
-  });
-};
-
-/**
- * 更新标准 Excel 文件
- * 接口: POST /api/excel/update
- * 参数: formData (包含 file 和 standard_no)
- */
-export const updateStandardExcel = (formData) => {
-  if (useMock) {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({ code: 200, message: '更新成功' });
-      }, 500);
-    });
-  }
-  return request({
-    url: '/api/excel/update',
-    method: 'post',
-    data: formData,
-    headers: { 'Content-Type': 'multipart/form-data' }
-  }).then(res => {
-    if (res && typeof res === 'object' && 'code' in res) return res;
-    return { code: 200, message: res?.message || '更新成功', data: res?.data ?? res };
   });
 };
 
