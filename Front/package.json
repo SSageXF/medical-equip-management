@@ -1,5 +1,5 @@
 {
-  "name": "firstco",
+  "name": "medical-standard-db",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,8 +12,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@vue-office/excel": "^1.7.14",
     "axios": "^1.13.2",
     "element-plus": "^2.11.7",
+    "luckyexcel": "^1.0.1",
     "vue": "^3.5.22",
     "vue-router": "^4.6.3"
   },

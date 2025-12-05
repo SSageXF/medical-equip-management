@@ -906,6 +906,8 @@ body.sidebar-collapsed .sidebar-collapse-btn {
 
 /* Success Toast - Floating Snackbar style */
 .success-toast {
+  position: fixed; /* Fixed positioning to float above content */
+  z-index: 2000;   /* High z-index to ensure visibility */
   background-color: #303030; /* Dark grey snackbar */
   color: #f2f2f2;
   border: none;
@@ -913,8 +915,7 @@ body.sidebar-collapsed .sidebar-collapse-btn {
   padding: 14px 24px;
   box-shadow: var(--elevation-2);
   bottom: 24px; /* Bottom position */
-  top: auto;
-  left: 24px; /* Left aligned or center */
+  left: 24px; /* Left aligned */
   transform: none;
   display: flex;
   align-items: center;
