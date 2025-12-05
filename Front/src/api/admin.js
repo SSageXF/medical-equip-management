@@ -1,7 +1,7 @@
 import request from '@/utils/request';
 
 // const useMock = import.meta.env.VITE_MOCK === 'true' || import.meta.env.MODE === 'development';
-const useMock = true;
+const useMock = false;
 
 // In-memory mock database for users
 // role: 1=管理员,2=数据输入人员,3=业务人员,4=质量人员,5=设备人员,6=实验室人员

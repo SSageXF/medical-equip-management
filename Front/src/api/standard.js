@@ -1,7 +1,7 @@
 import request from '@/utils/request';
 
 // const useMock = import.meta.env.VITE_MOCK === 'true' || import.meta.env.MODE === 'development';
-const useMock = true;
+const useMock = false;
 
 /**
  * 获取标准详情
@@ -268,6 +268,75 @@ export const sendErrorMessage = (payload) => {
       if (err && err.response) return { code: err.response.status || 500, message: err.response.data?.message || '请求失败', data: null };
       return Promise.reject(err);
     });
+};
+
+/**
+ * 导出 Excel 文件流
+ * 接口: GET /api/excel/export/{fileId}
+ */
+export const exportExcel = (fileId) => {
+  if (useMock) {
+    // 模拟返回 Blob 流
+    return fetch('/sample.xlsx').then(res => {
+      if (!res.ok) {
+        throw new Error('Mock file not found');
+      }
+      return res.blob();
+    });
+  }
+  return request({
+    url: `/api/excel/export/${fileId}`,
+    method: 'get',
+    responseType: 'blob' // 重要：指定响应类型为 blob
+  });
+};
+
+/**
+ * 上传 Excel 文件
+ * 接口: POST /api/excel/upload
+ * 参数: formData
+ */
+export const uploadExcel = (formData) => {
+  if (useMock) {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve({ code: 200, message: '上传成功' });
+      }, 500);
+    });
+  }
+  return request({
+    url: '/api/excel/upload',
+    method: 'post',
+    data: formData,
+    headers: { 'Content-Type': 'multipart/form-data' }
+  }).then(res => {
+    if (res && typeof res === 'object' && 'code' in res) return res;
+    return { code: 200, message: res?.message || '上传成功', data: res?.data ?? res };
+  });
+};
+
+/**
+ * 更新标准 Excel 文件
+ * 接口: POST /api/excel/update
+ * 参数: formData (包含 file 和 standard_no)
+ */
+export const updateStandardExcel = (formData) => {
+  if (useMock) {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve({ code: 200, message: '更新成功' });
+      }, 500);
+    });
+  }
+  return request({
+    url: '/api/excel/update',
+    method: 'post',
+    data: formData,
+    headers: { 'Content-Type': 'multipart/form-data' }
+  }).then(res => {
+    if (res && typeof res === 'object' && 'code' in res) return res;
+    return { code: 200, message: res?.message || '更新成功', data: res?.data ?? res };
+  });
 };
 
 /**

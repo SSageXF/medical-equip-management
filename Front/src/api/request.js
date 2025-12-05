@@ -1,8 +1,7 @@
 // src/api/request.js
 import axios from 'axios'
 
-// ================= 纯前端开发模式配置 =================
-const IS_MOCK = true // 设置为 true 开启纯前端模式，不依赖后端
+const IS_MOCK = false // 设置为 true 开启纯前端模式，不依赖后端
 
 // 模拟用户数据库（用于旧密码验证）
 const MOCK_USERS = {
@@ -64,6 +63,7 @@ if (IS_MOCK) {
     
     // 特殊处理：修改密码请求 - 需要验证旧密码
     if (config.url.includes('/user/password') && config.method === 'post') {
+      // ... (existing password logic) ...
       const { Old_password, New_password } = config.data || {}
       const currentUser = localStorage.getItem('userInfo')
       
@@ -108,6 +108,12 @@ if (IS_MOCK) {
       // 密码修改成功，更新模拟数据库
       mockUser.password = New_password
       responseData = { code: 200, message: '密码修改成功' }
+    } else if (config.url.includes('/api/excel/upload')) {
+      // 模拟上传接口
+      responseData = { code: 200, message: '上传成功' }
+    } else if (config.url.includes('/api/excel/update')) {
+      // 模拟更新接口
+      responseData = { code: 200, message: '更新成功' }
     } else {
       // 简单匹配逻辑：检查 URL 是否包含 Key
       for (const key in MOCK_DATA) {
