@@ -1,7 +1,7 @@
 import request from '@/utils/request';
 
 // const useMock = import.meta.env.VITE_MOCK === 'true' || import.meta.env.MODE === 'development';
-const useMock = true;
+const useMock = false;
 
 /**
  * 获取标准详情
