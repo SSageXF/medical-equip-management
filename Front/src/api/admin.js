@@ -2,7 +2,7 @@ import request from '@/utils/request';
 
 // const useMock = import.meta.env.VITE_MOCK === 'true' || import.meta.env.MODE === 'development';
 
-const useMock = false;
+const useMock = true;
 
 
 // In-memory mock database for users
