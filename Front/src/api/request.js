@@ -1,7 +1,9 @@
 // src/api/request.js
 import axios from 'axios'
 
-const IS_MOCK = false // 设置为 true 开启纯前端模式，不依赖后端
+
+const IS_MOCK = true // 设置为 true 开启纯前端模式，不依赖后端
+
 
 // 模拟用户数据库（用于旧密码验证）
 const MOCK_USERS = {

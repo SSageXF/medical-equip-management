@@ -12,6 +12,16 @@
 
       <!-- 登录区域 -->
       <div class="form-wrapper">
+          <!-- 添加返回首页按钮 -->
+                <div class="back-to-home">
+                  <button class="back-btn" @click="goToHome">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    返回首页
+                  </button>
+                </div>
+
         <form class="login-form" @submit.prevent="handleLogin">
           <!-- 用户名 -->
           <div class="form-group">
@@ -83,6 +93,11 @@ import { useRouter } from 'vue-router';
 import { loginApi } from '@/api/auth'; // 引入后端接口模块
 
 const router = useRouter();
+
+
+const goToHome = () => {
+  router.push('/loginformview');
+};
 
 // 表单数据
 const loginForm = reactive({

@@ -989,4 +989,134 @@ body.sidebar-collapsed .sidebar-collapse-btn {
 .add-user-modal {
   width: 400px;
   max-width: 90vw;
+
+}
+/* 首页容器样式 */
+.content-home {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 20px;
+  min-height: calc(100vh - 64px);
+  background-color: var(--md-sys-color-background);
+}
+
+/* 白色大方框容器 */
+.home-white-container {
+  width: 100%;
+  max-width: 1200px;
+  background-color: var(--md-sys-color-surface);
+  border-radius: var(--shape-corner-large);
+  box-shadow: var(--elevation-1);
+  padding: 48px 32px;
+  margin-top: 20px;
+}
+
+/* 欢迎区域 */
+.welcome-section {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.welcome-title {
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-primary-container);
+  margin-bottom: 12px;
+}
+
+.welcome-subtitle {
+  font-size: 16px;
+  color: var(--md-sys-color-outline);
+  line-height: 1.5;
+}
+
+/* 功能卡片网格 */
+.features-grid {
+  display: grid;
+   grid-template-columns: repeat(3, 1fr);
+   gap: 24px;
+   width: 100%;
+   justify-items: center;
+}
+
+/* 功能卡片 */
+.feature-card {
+  background: var(--md-sys-color-surface);
+  border: 1px solid #e0e2e5;
+  border-radius: var(--shape-corner-medium);
+  padding: 24px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  /* 固定宽度和高度 */
+  width: 280px; /* 固定宽度 */
+  height: 120px; /* 固定高度 */
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.feature-card:hover {
+  background-color: var(--md-sys-color-primary-container);
+  transform: translateY(-2px);
+  box-shadow: var(--elevation-2);
+  border-color: var(--md-sys-color-primary);
+}
+
+/* 功能卡片图标 */
+.feature-icon {
+  width: 60px;
+   height: 60px;
+   border-radius: 12px;
+   background: transparent;
+   /* background: linear-gradient(135deg, #f0f4f8 0%, #e9ecef 100%); */
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   color: var(--md-sys-color-primary);
+   flex-shrink: 0;
+   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.435);
+}
+
+/* 功能卡片内容 */
+.feature-content h3 {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-secondary-container);
+  margin: 0;
+}
+
+/* 响应式布局 */
+@media (max-width: 992px) {
+  .features-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .home-white-container {
+    padding: 32px 20px;
+  }
+  
+  .welcome-title {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 576px) {
+  .feature-card {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .welcome-subtitle {
+    font-size: 14px;
+  }
+
 }

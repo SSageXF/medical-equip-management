@@ -78,12 +78,27 @@
               </span>
               <span class="nav-label">系统管理</span>
             </li>
+
+             <li v-if="userInfo.role !== 1" class="nav-item" :class="{ active: currentView === 'wordExport' }" @click="currentView = 'wordExport'">
+                <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 2v6h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 13H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16 17H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10 9H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+               </span>
+                <span class="nav-label">Word导出</span>
+           </li>
+
           </ul>
         </nav>
       </aside>
 
       <!-- 右侧内容区 -->
       <main class="home-content">
+
+        <div v-if="currentView === 'wordExport'" class="content-word-export">
+          <h2 class="page-title">Word导出模块</h2>
+          <!-- 导入的WordExport组件 -->
+          <WordExport />
+        </div>
+
         <!-- 标准数据库区域 -->
         <div v-if="currentView === 'standard'" class="content-standard">
           <h2 class="page-title">标准数据库管理</h2>
@@ -212,6 +227,99 @@
           </div>
         </div>
 
+
+                        <!-- 其他功能区域（首页/修改密码等） -->
+                        <div v-if="currentView === 'home'" class="content-home">
+                          <div class="home-white-container">
+                            <!-- 欢迎区域 -->
+                            <div class="welcome-section">
+                              <h2 class="welcome-title">欢迎回来，{{ userInfo.user_name }}！</h2>
+                              <p class="welcome-subtitle">您可通过左侧导航使用标准库检索、详情查看等功能，或进入个人中心修改密码。</p>
+                            </div>
+                            
+                            <!-- 功能卡片网格 -->
+                            <div class="features-grid">
+                              <div class="feature-card" @click="currentView = 'standard'">
+                                <div class="feature-icon">
+                                  <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
+                                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 16H6c-.55 0-1-.45-1-1V6c0-.55.45-1 1-1h12c.55 0 1 .45 1 1v12c0 .55-.45 1-1 1zm-4.44-6.19l-2.35 3.02-1.56-1.88c-.2-.25-.58-.24-.78.01l-1.74 2.23c-.26.33-.02.81.39.81h8.98c.41 0 .65-.47.4-.8l-2.55-3.39c-.19-.26-.59-.26-.79 0z" fill="#0b57d0"/>
+                                  </svg>
+                                </div>
+                                <div class="feature-content">
+                                  <h3>标准库检索</h3>
+                                </div>
+                              </div>
+                              
+                              <div class="feature-card" @click="currentView = 'product'">
+                                <div class="feature-icon">
+                                  <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
+                                    <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" fill="#0b57d0"/>
+                                  </svg>
+                                </div>
+                                <div class="feature-content">
+                                  <h3>产品技术要求</h3>
+                                </div>
+                              </div>
+                              
+                              <div class="feature-card" @click="currentView = 'report'">
+                                <div class="feature-icon">
+                                  <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
+                                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 16H6c-.55 0-1-.45-1-1V6c0-.55.45-1 1-1h12c.55 0 1 .45 1 1v12c0 .55-.45 1-1 1zm-3-7h-2v-2h2v2zm-4 0H8v-2h4v2zm-4 4h8v-2H8v2z" fill="#0b57d0"/>
+                                  </svg>
+                                </div>
+                                <div class="feature-content">
+                                  <h3>报表中心</h3>
+                                </div>
+                              </div>
+                              
+                              <div class="feature-card" @click="currentView = 'changePassword'">
+                                <div class="feature-icon">
+                                  <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="#0b57d0"/>
+                                  </svg>
+                                </div>
+                                <div class="feature-content">
+                                  <h3>个人中心</h3>
+                                </div>
+                              </div>
+                              
+                             <!-- 管理员页面：显示管理中心；普通用户：显示报错处理 -->
+                                                           <div v-if="userInfo.role === 1" class="feature-card" @click="currentView = 'system'">
+                                                             <div class="feature-icon">
+                                                               <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
+                                                                 <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z" fill="#0b57d0"/>
+                                                               </svg>
+                                                             </div>
+                                                             <div class="feature-content">
+                                                               <h3>系统管理</h3>
+                                                             </div>
+                                                           </div>
+                                                           <div v-else class="feature-card" @click="currentView = 'error'">
+                                                             <div class="feature-icon">
+                                                               <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
+                                                                 <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" fill="#0b57d0"/>
+                                                               </svg>
+                                                             </div>
+                                                             <div class="feature-content">
+                                                               <h3>报错处理</h3>
+                                                             </div>
+                                                           </div>
+                              
+                              <div v-if="userInfo.role !== 1" class="feature-card" @click="currentView = 'wordExport'">
+                                                              <div class="feature-icon">
+                                                                <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
+                                                                  <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" fill="#0b57d0"/>
+                                                                </svg>
+                                                              </div>
+                                                              <div class="feature-content">
+                                                                <h3>Word导出</h3>
+                                                              </div>
+                                                            </div>
+                            </div>
+                          </div>
+                        </div>
+
+
         <!-- 其他功能区域（首页/修改密码等） -->
         <div v-if="currentView === 'home'" class="content-home">
           <div class="welcome-card">
@@ -229,6 +337,7 @@
             </div>
           </div>
         </div>
+
         <div v-if="currentView === 'changePassword'" class="content-change-password">
           <div class="change-password-card">
             <!-- 顶部图标和标题 -->
@@ -656,6 +765,9 @@ import '../styles/home.css'; // Import styles here
 import request from '@/utils/request';
 import { searchStandards, changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, exportExcel, uploadExcel, deleteFile } from '@/api/standard';
 import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/api/admin';
+
+import WordExport from '../components/WordExport.vue';
+
 
 // 1. 路由与基础状态
 const router = useRouter();

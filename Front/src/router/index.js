@@ -3,10 +3,13 @@ import Login from '../views/Login.vue';
 import Home from '../views/Home.vue';
 import ChangePassword from '../views/ChangePassword.vue';
 import StandardDetail from '../views/StandardDetail.vue';
+import LoginFormView from '../views/LoginFormView.vue';
 
 const routes = [
-  { path: '/', redirect: '/login' },
-  // 登录页（无需权限）
+  { path: '/', redirect: '/loginformview' },
+    // 登录表单页（无需权限）
+    { path: '/loginformview', component: LoginFormView, meta: { requiresAuth: false } },
+    // 登录页（无需权限）
   { path: '/login', component: Login, meta: { requiresAuth: false } },
   // 主页（需登录）
   { 
