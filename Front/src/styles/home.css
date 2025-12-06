@@ -989,6 +989,7 @@ body.sidebar-collapsed .sidebar-collapse-btn {
 .add-user-modal {
   width: 400px;
   max-width: 90vw;
+
 }
 /* 首页容器样式 */
 .content-home {
@@ -1117,4 +1118,5 @@ body.sidebar-collapsed .sidebar-collapse-btn {
   .welcome-subtitle {
     font-size: 14px;
   }
+
 }

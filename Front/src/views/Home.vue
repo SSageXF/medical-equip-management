@@ -78,23 +78,27 @@
               </span>
               <span class="nav-label">系统管理</span>
             </li>
+
              <li v-if="userInfo.role !== 1" class="nav-item" :class="{ active: currentView === 'wordExport' }" @click="currentView = 'wordExport'">
                 <span class="nav-icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 2v6h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 13H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16 17H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10 9H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                </span>
                 <span class="nav-label">Word导出</span>
            </li>
+
           </ul>
         </nav>
       </aside>
 
       <!-- 右侧内容区 -->
       <main class="home-content">
+
         <div v-if="currentView === 'wordExport'" class="content-word-export">
           <h2 class="page-title">Word导出模块</h2>
           <!-- 导入的WordExport组件 -->
           <WordExport />
         </div>
+
         <!-- 标准数据库区域 -->
         <div v-if="currentView === 'standard'" class="content-standard">
           <h2 class="page-title">标准数据库管理</h2>
@@ -223,6 +227,7 @@
           </div>
         </div>
 
+
                         <!-- 其他功能区域（首页/修改密码等） -->
                         <div v-if="currentView === 'home'" class="content-home">
                           <div class="home-white-container">
@@ -313,6 +318,25 @@
                             </div>
                           </div>
                         </div>
+
+
+        <!-- 其他功能区域（首页/修改密码等） -->
+        <div v-if="currentView === 'home'" class="content-home">
+          <div class="welcome-card">
+            <h3>欢迎回来，{{ userInfo.user_name }}！</h3>
+            <p class="welcome-desc">
+              您可通过左侧导航使用标准库检索、详情查看等功能，或进入个人中心修改密码。
+            </p>
+            <div class="quick-entry">
+              <button class="entry-btn" @click="currentView = 'standard'">
+                标准库检索
+              </button>
+              <button class="entry-btn" @click="currentView = 'changePassword'">
+                修改密码
+              </button>
+            </div>
+          </div>
+        </div>
 
         <div v-if="currentView === 'changePassword'" class="content-change-password">
           <div class="change-password-card">
@@ -741,7 +765,9 @@ import '../styles/home.css'; // Import styles here
 import request from '@/utils/request';
 import { searchStandards, changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, exportExcel, uploadExcel, deleteFile } from '@/api/standard';
 import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/api/admin';
+
 import WordExport from '../components/WordExport.vue';
+
 
 // 1. 路由与基础状态
 const router = useRouter();

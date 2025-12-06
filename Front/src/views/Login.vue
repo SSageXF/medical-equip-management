@@ -21,6 +21,7 @@
                     返回首页
                   </button>
                 </div>
+
         <form class="login-form" @submit.prevent="handleLogin">
           <!-- 用户名 -->
           <div class="form-group">
@@ -93,9 +94,11 @@ import { loginApi } from '@/api/auth'; // 引入后端接口模块
 
 const router = useRouter();
 
+
 const goToHome = () => {
   router.push('/loginformview');
 };
+
 // 表单数据
 const loginForm = reactive({
   user_name: '',
