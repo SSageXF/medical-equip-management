@@ -1,7 +1,7 @@
 <template>
   <div class="word-export-container">
     <div class="export-header">
-      <h3>Word文档导出</h3>
+      <h3 class="page-title">Word文档导出</h3>
       <p class="export-desc">输入标准编号，查询并选择要导出的内容，生成所需的Word文档</p>
     </div>
 
@@ -680,59 +680,93 @@ const resetForm = () => {
 
 <style scoped>
 .word-export-container {
-  background: white;
-  border-radius: 8px;
+  background: var(--md-sys-color-surface);
+  border-radius: var(--shape-corner-large);
+  border: 1px solid #e0e2e5;
   padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.export-header {
-  margin-bottom: 24px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+  font-family: var(--font-family-base);
+  color: #1f1f1f;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .export-header h3 {
-  color: #333;
-  margin-bottom: 8px;
+  font-size: 24px;
+  font-weight: 400;
+  color: #1f1f1f;
+  margin-bottom: 24px;
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
 .export-desc {
-  color: #666;
-  font-size: 14px;
+  margin: 0;
+  color: #666666;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .export-options {
-  margin-bottom: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .form-group {
-  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
+.page-title {
+  font-size: 24px;
+  font-weight: 400;
+  color: #1f1f1f;
+  margin-bottom: 24px;
+  border-bottom: none;
+  padding-bottom: 0;
+}
 .form-label {
-  display: block;
-  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-weight: 500;
-  color: #333;
+  color: #333333;
+  font-size: 13px;
+  margin: 0;
+  letter-spacing: 0.2px;
 }
 
 .required {
-  color: #f56c6c;
+  color: #d93025;
 }
 
 .form-input,
 .form-select {
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  font-size: 14px;
-  transition: border-color 0.2s;
+  height: 48px;
+  padding: 0 20px;
+  border: none;
+  border-radius: var(--shape-corner-full);
+  font-size: 15px;
+  background: var(--md-sys-color-surface-container);
+  color: #1f1f1f;
+  box-sizing: border-box;
+  transition: all 0.2s ease;
+  font-family: var(--font-family-base);
+}
+
+.form-input::placeholder {
+  color: #9aa0a6;
 }
 
 .form-input:focus,
 .form-select:focus {
   outline: none;
-  border-color: #409eff;
+  background: var(--md-sys-color-surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .input-group {
@@ -745,100 +779,105 @@ const resetForm = () => {
 }
 
 .query-btn {
+  height: 48px;
+  padding: 0 32px;
+  border-radius: var(--shape-corner-full);
   white-space: nowrap;
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.query-result {
-  background: #f5f7fa;
-  padding: 16px;
-  border-radius: 6px;
-  margin-bottom: 20px;
-  border-left: 4px solid #409eff;
+.query-btn:hover:not(:disabled) {
+  background-color: #0b4db5;
+  box-shadow: var(--elevation-1);
+  transform: translateY(-1px);
 }
 
-.result-header h4 {
-  color: #333;
-  margin-bottom: 8px;
-  font-size: 16px;
+.query-btn:disabled {
+  background-color: rgba(31, 31, 31, 0.12);
+  color: rgba(31, 31, 31, 0.38);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.query-result,
+.custom-options,
+.field-details {
+  background: #f9f9f9;
+  border: 1px solid #e8e8e8;
+  border-radius: var(--shape-corner-medium, 8px);
+  padding: 12px;
+  box-shadow: none;
+}
+
+.result-header h4,
+.field-details h5,
+.document-structure h5 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333333;
+  letter-spacing: 0.2px;
 }
 
 .standard-name {
-  font-weight: 500;
-  color: #409eff;
+  font-weight: 600;
+  color: var(--md-sys-color-primary, #0b57d0);
 }
 
 .document-structure {
-  margin-top: 12px;
-  margin-bottom: 16px;
-}
-
-.document-structure h5 {
-  font-size: 14px;
-  color: #606266;
-  margin-bottom: 8px;
+  margin: 4px 0 8px;
 }
 
 .structure-list {
   list-style: none;
   padding: 0;
   margin: 0;
+  display: grid;
+  gap: 4px;
 }
 
 .structure-list li {
-  padding: 4px 0;
   font-size: 13px;
-  color: #606266;
-}
-
-/* 新增：字段详情样式 */
-.field-details {
-  margin-top: 20px;
-  background: #ffffff;
-  padding: 16px;
-  border-radius: 6px;
-  border: 1px solid #ebeef5;
-}
-
-.field-details h5 {
-  font-size: 14px;
-  color: #606266;
-  margin-bottom: 12px;
-  font-weight: 500;
+  color: #5f6368;
 }
 
 .field-groups {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .field-group {
   border: 1px solid #e4e7ed;
-  border-radius: 4px;
+  border-radius: var(--shape-corner-small, 8px);
   overflow: hidden;
+  background: #fff;
 }
 
 .field-group-header {
   background: #f5f7fa;
-  padding: 10px 16px;
+  padding: 10px 14px;
   border-bottom: 1px solid #ebeef5;
 }
 
-.group-checkbox {
-  font-weight: 500;
+.group-checkbox,
+.group-name {
+  font-weight: 600;
   color: #303133;
 }
 
-.group-name {
-  font-weight: 500;
-}
-
 .field-list {
-  padding: 12px 16px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 300px;
+  gap: 6px;
+  max-height: 240px;
   overflow-y: auto;
 }
 
@@ -846,81 +885,39 @@ const resetForm = () => {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 4px 0;
   font-size: 13px;
+  color: #3c4043;
 }
 
 .field-checkbox input {
   margin-top: 2px;
-  flex-shrink: 0;
-}
-
-.field-desc {
-  color: #909399;
-  font-size: 12px;
-  margin-left: 4px;
-}
-
-.custom-options {
-  background: #f5f7fa;
-  padding: 16px;
-  border-radius: 6px;
-  margin: 16px 0;
-}
-
-.checkbox-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.checkbox-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  min-width: 150px;
-}
-
-.checkbox-item input {
-  margin: 0;
 }
 
 .btn-group {
   display: flex;
   gap: 12px;
-  margin-top: 24px;
-}
-
-.btn {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.2s;
-}
-
-.btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.btn.primary {
-  background-color: #409eff;
-  color: white;
-}
-
-.btn.primary:hover:not(:disabled) {
-  background-color: #66b1ff;
+  margin-top: 12px;
 }
 
 .btn.secondary {
-  background-color: #f0f2f5;
-  color: #606266;
+  background-color: #fff;
+  color: var(--md-sys-color-primary, #0b57d0);
+  border: 1px solid #dcdfe1;
+  border-radius: 6px;
+  height: 40px;
+  font-weight: 500;
+  font-size: 14px;
 }
 
-.btn.secondary:hover {
-  background-color: #e6e8eb;
+.btn.secondary:hover:not(:disabled) {
+  background-color: #f5f5f5;
+  border-color: var(--md-sys-color-primary, #0b57d0);
+  color: var(--md-sys-color-primary, #0b57d0);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
 }
 </style>

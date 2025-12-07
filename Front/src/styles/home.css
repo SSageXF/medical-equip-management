@@ -291,7 +291,9 @@ body.sidebar-collapsed .sidebar-collapse-btn {
 .content-change-password .change-password-card,
 .content-system,
 .content-product,
-.content-report {
+.content-report,
+.content-word-export,
+.content-error {
   background-color: var(--md-sys-color-surface);
   border-radius: var(--shape-corner-large); /* 16px */
   padding: 24px;
@@ -299,7 +301,13 @@ body.sidebar-collapsed .sidebar-collapse-btn {
   border: 1px solid #e0e2e5; /* Subtle border */
 }
 
-/* 修改密码页面特定样式 */
+.content-word-export {
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+}
+
 .content-change-password {
   display: block;
   padding: 0;

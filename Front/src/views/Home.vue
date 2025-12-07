@@ -95,7 +95,6 @@
       <main class="home-content">
 
         <div v-if="currentView === 'wordExport'" class="content-word-export">
-          <h2 class="page-title">Word导出模块</h2>
           <!-- 导入的WordExport组件 -->
           <WordExport />
         </div>
@@ -467,7 +466,9 @@
           </div>
         </div>
         <div v-if="currentView === 'product'" class="content-product">产品技术要求（待实现）</div>
-        <div v-if="currentView === 'report'" class="content-report">报表中心（待实现）</div>
+        <div v-if="currentView === 'report'" class="content-report">
+          <ReportCenter />
+        </div>
         
         <!-- 报错处理页面（数据输入员专用，全屏展示） -->
         <div v-if="currentView === 'error'" class="content-error">
@@ -767,6 +768,7 @@ import '../styles/home.css'; // Import styles here
 import request from '@/utils/request';
 import { searchStandards, changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, exportExcel, uploadExcel, deleteFile } from '@/api/standard';
 import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/api/admin';
+import ReportCenter from './ReportCenter.vue'; 
 
 import WordExport from '../components/WordExport.vue';
 
