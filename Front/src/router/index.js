@@ -10,6 +10,7 @@ const routes = [
     // 登录表单页（无需权限）
     { path: '/loginformview', component: LoginFormView, meta: { requiresAuth: false } },
     // 登录页（无需权限）
+
   { path: '/login', component: Login, meta: { requiresAuth: false } },
   // 主页（需登录）
   { 

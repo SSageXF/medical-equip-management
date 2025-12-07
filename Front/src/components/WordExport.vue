@@ -144,7 +144,71 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue';
-import request from '@/api/request'; // 导入请求工具
+import request from '@/utils/request'; // 导入请求工具
+
+// 英文字段名到中文字段名的映射表
+const fieldNameMap = {
+  // 通用字段
+  'id': 'ID',
+  'file_id': '文件ID',
+  'create_time': '创建时间',
+  'update_time': '更新时间',
+  
+  // 标准基本信息 (excel_standard_info)
+  'standard_no': '标准编号',
+  'standard_name': '标准名称',
+  'english_name': '英文名称',
+  'iso_standard_ref': 'ISO标准引用',
+  'publish_date': '发布日期',
+  'implement_date': '实施日期',
+  
+  // 检验要求 (excel_inspection_requirement)
+  'project_no': '项目编号',
+  'project_name': '项目名称',
+  'project_requirement': '项目要求',
+  'clause_type': '条款类型',
+  'parent_project_no': '父项目编号',
+  'sort_order': '排序顺序',
+  
+  // 附录内容 (excel_appendix)
+  'appendix_code': '附录代码',
+  'appendix_name': '附录名称',
+  'appendix_title': '附录标题',
+  'appendix_content': '附录内容',
+  'appendix_type': '附录类型',
+  
+  // 前言和引言 (excel_foreword)
+  'foreword_content': '前言内容',
+  'introduction': '引言',
+  'scope_content': '适用范围',
+  'normative_references': '规范性引用文件',
+  'naming_content': '命名内容',
+  
+  // 其他要求 (excel_other_requirement)
+  'requirement_type': '要求类型',
+  
+  // 术语定义 (excel_term_definition)
+  'term_no': '术语编号',
+  'term_name': '术语名称',
+  'definition': '定义',
+  
+  // 文件记录 (excel_file_record)
+  'original_file_name': '原始文件名',
+  'stored_file_name': '存储文件名',
+  'file_path': '文件路径',
+  'file_size': '文件大小',
+  'file_type': '文件类型',
+  'uploader_id': '上传者ID',
+  'status': '状态',
+  'remark': '备注',
+  'upload_time': '上传时间'
+};
+
+// 字段名翻译函数
+const translateFieldName = (englishName) => {
+  // 如果映射表中有对应的中文名称，则返回中文名称，否则返回英文名称
+  return fieldNameMap[englishName] || englishName;
+};
 
 // 标准编号
 const standardNo = ref('');
@@ -245,6 +309,8 @@ const queryStandard = async () => {
     const response = await request.get('/api/get_word_list', {
       params: { standard_no: standardNo.value.trim() }
     });
+    console.log('get_word_list接口返回结果:', response);
+
     
     if (response.code === 200) {
       const data = response.data;
@@ -315,8 +381,8 @@ const queryStandard = async () => {
         headers.forEach((header, index) => {
           if (typeof header === 'string' && header.trim()) {
             standardFields.push({
-              id: `field_${index}`,
-              name: header,
+              id: header, // 使用实际字段名作为ID
+              name: translateFieldName(header),
               description: `标准信息字段 ${index + 1}`
             });
           }
@@ -340,8 +406,8 @@ const queryStandard = async () => {
         headers.forEach((header, index) => {
           if (typeof header === 'string' && header.trim()) {
             inspectionFields.push({
-              id: `field_${index}`,
-              name: header,
+              id: header, // 使用实际字段名作为ID
+              name: translateFieldName(header),
               description: `检验要求字段 ${index + 1}`
             });
           }
@@ -373,8 +439,8 @@ const queryStandard = async () => {
           headers.forEach((header, index) => {
             if (typeof header === 'string' && header.trim()) {
               fields.push({
-                id: `field_${index}`,
-                name: header,
+                id: header, // 使用实际字段名作为ID
+                name: translateFieldName(header),
                 description: `${fieldType.name}字段 ${index + 1}`
               });
             }
@@ -462,14 +528,48 @@ const handleExport = async () => {
   isExporting.value = true;
   
   try {
-    // 构建导出参数 - 修复selected_contents和selected_fields的传递
+    // 构建导出参数 - 按表名分组字段
+    // 分组ID到实际表名的映射
+    const groupToTableNameMap = {
+      'standard_info': 'excel_standard_info',
+      'inspection_requirement': 'excel_inspection_requirement',
+      'appendix': 'excel_appendix',
+      'foreword': 'excel_foreword',
+      'other_requirement': 'excel_other_requirement',
+      'term_definition': 'excel_term_definition'
+    };
+    
+    // 按表名分组选中的字段
+    const selectedFieldsByTable = {};
+    selectedFields.value.forEach(fieldStr => {
+      // 从"组ID.字段名"格式中提取组ID和字段名部分
+      const [groupId, fieldName] = fieldStr.split('.');
+      const tableName = groupToTableNameMap[groupId];
+      
+      if (tableName) {
+        if (!selectedFieldsByTable[tableName]) {
+          selectedFieldsByTable[tableName] = [];
+        }
+        selectedFieldsByTable[tableName].push(fieldName);
+      }
+    });
+    
+    // 对于未选择任何字段的表，默认导出所有字段
+    selectedContents.value.forEach(contentId => {
+      const tableName = groupToTableNameMap[contentId];
+      if (tableName && !selectedFieldsByTable[tableName]) {
+        // 如果该表没有选择任何字段，将其标记为导出所有字段（空数组表示所有字段）
+        selectedFieldsByTable[tableName] = [];
+      }
+    });
+    
     const exportParams = {
       standard_no: standardNo.value.trim(),
       export_type: exportType.value,
       file_format: 'docx',
       custom_title: exportType.value === 'custom' ? customTitle.value : '',
       selected_contents: selectedContents.value, // 始终传递选中的内容类型
-      selected_fields: selectedFields.value // 始终传递选中的字段
+      selected_fields: selectedFieldsByTable // 按表名分组的字段列表
     };
     
     console.log('导出参数:', exportParams);
@@ -480,7 +580,10 @@ const handleExport = async () => {
     console.log('自定义标题:', exportParams.custom_title);
     console.log('选中的内容类型:', exportParams.selected_contents);
     console.log('选中的字段:', exportParams.selected_fields);
-    console.log('选中的字段数量:', exportParams.selected_fields.length);
+    console.log('按表名分组的字段统计:');
+    Object.entries(exportParams.selected_fields).forEach(([tableName, fields]) => {
+      console.log(`  ${tableName}: ${fields.length > 0 ? fields.join(', ') : '所有字段'}`);
+    });
     console.log('完整导出参数:', JSON.stringify(exportParams, null, 2));
     console.log('========================');
     
