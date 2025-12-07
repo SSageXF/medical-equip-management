@@ -1,8 +1,8 @@
 // src/api/request.js
 import axios from 'axios'
 
-
 const IS_MOCK = false; // 设置为 true 开启纯前端模式，不依赖后端
+
 
 
 // 模拟用户数据库（用于旧密码验证）
@@ -45,7 +45,6 @@ const MOCK_DATA = {
 
   '/send_error_message/send_error_message': { code: 200, message: '模拟发送报错信息成功' }
 }
-// =====================================================
 
 // 创建axios实例（匹配Vite代理的基础路径）
 const service = axios.create({
