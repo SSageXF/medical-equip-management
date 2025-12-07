@@ -47,11 +47,17 @@
               </span>
               <span class="nav-label">标准数据库</span>
             </li>
-            <li class="nav-item" :class="{ active: currentView === 'product' }" @click="currentView = 'product'">
+            <!-- <li class="nav-item" :class="{ active: currentView === 'product' }" @click="currentView = 'product'">
               <span class="nav-icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 7h18v10H3z" stroke="currentColor" stroke-width="1.6"/><path d="M7 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
               </span>
               <span class="nav-label">产品技术要求</span>
+            </li> -->
+            <li v-if="userInfo.role !== 1" class="nav-item" :class="{ active: currentView === 'wordExport' }" @click="currentView = 'wordExport'">
+                            <span class="nav-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 2v6h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 13H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16 17H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10 9H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                           </span>
+                            <span class="nav-label">产品技术要求</span>
             </li>
             <li class="nav-item" :class="{ active: currentView === 'report' }" @click="currentView = 'report'">
               <span class="nav-icon">
@@ -79,12 +85,7 @@
               <span class="nav-label">系统管理</span>
             </li>
 
-             <li v-if="userInfo.role !== 1" class="nav-item" :class="{ active: currentView === 'wordExport' }" @click="currentView = 'wordExport'">
-                <span class="nav-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 2v6h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 13H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16 17H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M10 9H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-               </span>
-                <span class="nav-label">Word导出</span>
-           </li>
+             
 
           </ul>
         </nav>
@@ -250,7 +251,7 @@
                                 </div>
                               </div>
                               
-                              <div class="feature-card" @click="currentView = 'product'">
+                              <!-- <div class="feature-card" @click="currentView = 'product'">
                                 <div class="feature-icon">
                                   <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
                                     <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" fill="#0b57d0"/>
@@ -259,7 +260,17 @@
                                 <div class="feature-content">
                                   <h3>产品技术要求</h3>
                                 </div>
-                              </div>
+                              </div> -->
+                                 <div v-if="userInfo.role !== 1" class="feature-card" @click="currentView = 'wordExport'">
+                                              <div class="feature-icon">
+                                                 <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
+                                                <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" fill="#0b57d0"/>
+                                                   </svg>
+                                                 </div>
+                                                    <div class="feature-content">
+                                                     <h3>产品技术要求</h3>
+                                                  </div>
+                                    </div>
                               
                               <div class="feature-card" @click="currentView = 'report'">
                                 <div class="feature-icon">
@@ -305,16 +316,7 @@
                                                              </div>
                                                            </div>
                               
-                              <div v-if="userInfo.role !== 1" class="feature-card" @click="currentView = 'wordExport'">
-                                                              <div class="feature-icon">
-                                                                <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
-                                                                  <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" fill="#0b57d0"/>
-                                                                </svg>
-                                                              </div>
-                                                              <div class="feature-content">
-                                                                <h3>Word导出</h3>
-                                                              </div>
-                                                            </div>
+                           
                             </div>
                           </div>
                         </div>

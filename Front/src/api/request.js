@@ -2,7 +2,7 @@
 import axios from 'axios'
 
 
-const IS_MOCK = false // 设置为 true 开启纯前端模式，不依赖后端
+const IS_MOCK = false; // 设置为 true 开启纯前端模式，不依赖后端
 
 
 // 模拟用户数据库（用于旧密码验证）
@@ -42,10 +42,7 @@ const MOCK_DATA = {
       { id: 2, standard_no: 'GB/T 12345-2019', error_desc: '模拟报错信息2', create_time: '2023-10-02' }
     ]
   },
-<<<<<<< HEAD
 
-=======
->>>>>>> 9f7819b07994cc4ce20b0a5a7d182eab649e69f5
   '/send_error_message/send_error_message': { code: 200, message: '模拟发送报错信息成功' }
 }
 // =====================================================
