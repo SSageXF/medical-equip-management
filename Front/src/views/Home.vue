@@ -11,17 +11,11 @@
       </div>
     </header>
 
-  <!-- 主体内容：左侧导航 + 右侧数据区域 -->
-  <!-- 收缩/展开按钮 -->
-  <button class="sidebar-collapse-btn" @click="toggleSidebar" :aria-expanded="!sidebarCollapsed">
-    <svg v-if="!sidebarCollapsed" width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </button>
-
-  <div class="home-main" :class="{ 'aside-collapsed': sidebarCollapsed }">
+    <!-- 主体内容：左侧导航 + 右侧数据区域 -->
+    <div class="home-main" :class="{ 'aside-collapsed': sidebarCollapsed }">
       <!-- 左侧导航栏 -->
       <aside class="home-aside">
-        <div class="aside-top">
+        <div class="aside-header">
           <div class="logo-area">
             <div class="logo-icon">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -30,8 +24,20 @@
                 <path d="M8 12H16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
               </svg>
             </div>
-            <span class="logo-text">医械标准库</span>
+            <span class="logo-text">医疗标准数据库</span>
           </div>
+        </div>
+        <div class="sidebar-toggle-wrapper">
+          <button class="sidebar-toggle" @click="toggleSidebar" :aria-expanded="!sidebarCollapsed" :aria-label="sidebarCollapsed ? '展开侧栏' : '收起侧栏'">
+            <span class="toggle-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <line x1="3" y1="18" x2="21" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="toggle-label">{{ sidebarCollapsed ? '展开侧栏' : '收起侧栏' }}</span>
+          </button>
         </div>
         <nav>
           <ul>
@@ -128,7 +134,6 @@
             <th>标准编号</th>
             <th>标准名称</th>
             <th>录入时间</th>
-            <th>状态</th>
             <th>操作</th>
                 </tr>
               </thead>
@@ -137,9 +142,6 @@
                   <td>{{ item.standard_no }}</td>
                   <td>{{ item.standard_name || '-' }}</td>
                   <td>{{ item.input_time || '-' }}</td>
-                  <td>
-                    <span class="status-badge" :class="item.status === '已发布' ? 'published' : 'pending'">{{ item.status || '待审核' }}</span>
-                  </td>
                   <td>
                     <button v-if="userInfo.role === 2" class="btn edit" @click="handleEdit(item.id || item.standard_no)">编辑</button>
                     <button class="btn view-btn" @click="handleViewDetail(item.standard_no || item.id)">详情</button>

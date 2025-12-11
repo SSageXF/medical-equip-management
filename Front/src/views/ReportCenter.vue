@@ -59,12 +59,12 @@
               <button 
                 class="toggle-items"
                 @click="toggleItems(index)"
+                :title="standard.showItems ? '收起' : '展开'"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path 
-                    :d="standard.showItems ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'" 
-                    stroke-linecap="round" stroke-linejoin="round"
-                  />
+                  <line x1="3" y1="6" x2="21" y2="6" stroke-linecap="round"/>
+                  <line x1="3" y1="12" x2="21" y2="12" stroke-linecap="round" :opacity="standard.showItems ? 0 : 1" style="transition: opacity 0.3s ease"/>
+                  <line x1="3" y1="18" x2="21" y2="18" stroke-linecap="round"/>
                 </svg>
               </button>
               
