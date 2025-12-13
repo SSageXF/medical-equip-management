@@ -34,9 +34,9 @@ export const exportSelectedProjects = (selectedItems) => {
  */
 export const exportExcel = (fileId) => {
   return request({
-    url: '/excel/export/single', // 后端接口路径可根据实际调整
+    // 对应：GET /api/excel/export/{fileId}
+    url: `/excel/export/${fileId}`,
     method: 'get',
-    params: { fileId },
     responseType: 'blob' // 关键：接收文件流
   });
 };
@@ -47,9 +47,10 @@ export const exportExcel = (fileId) => {
  */
 export const deleteFile = (fileId) => {
   return request({
-    url: '/excel/file/delete', // 后端接口路径可根据实际调整
-    method: 'post',
-    data: { fileId } // 按后端要求传参
+    // 对应：DELETE /error/deletefile/{fileId}
+    // 注意：后端路径不带 /api 前缀；本项目 dev 通过 baseURL='/api' + proxy rewrite 转发到真实后端
+    url: `/error/deletefile/${fileId}`,
+    method: 'delete'
   });
 };
 
@@ -59,7 +60,8 @@ export const deleteFile = (fileId) => {
  */
 export const uploadExcel = (formData) => {
   return request({
-    url: '/excel/file/upload', // 后端接口路径可根据实际调整
+    // 对应：POST /api/excel/upload
+    url: '/excel/upload',
     method: 'post',
     data: formData,
     headers: { 

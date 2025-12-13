@@ -70,7 +70,7 @@
 <script setup>
 import { ref, reactive, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import request from '@/utils/request'; // 复用Axios封装
+import { updatePasswordApi } from '@/api/auth';
 
 // 路由实例（用于取消时返回主页）
 const router = useRouter();
@@ -111,8 +111,8 @@ const handleUpdatePassword = async () => {
       return;
     }
 
-    // 2. 调用后端修改密码接口（路径与后端一致：/user/password）
-    const response = await request.post('/user/password', passwordForm);
+    // 2. 调用后端修改密码接口（POST /user/password）
+    const response = await updatePasswordApi(passwordForm);
 
     // 3. 处理接口响应（对接后端返回格式）
     if (response.code === 200) {
@@ -131,8 +131,8 @@ const handleUpdatePassword = async () => {
     }
 
   } catch (error) {
-    // 网络错误或后端500异常
-    errorMsg.value = error.response?.data?.message || '网络错误，请稍后重试';
+    // 兜底：理论上 updatePasswordApi 已经返回 {code,message}
+    errorMsg.value = error?.message || '网络错误，请稍后重试';
   } finally {
     isLoading.value = false;
   }

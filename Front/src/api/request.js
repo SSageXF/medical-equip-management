@@ -153,18 +153,14 @@ service.interceptors.request.use(
 )
 
 // 响应拦截器（完全匹配你的接口设计）
-// 在request.js的响应拦截器中，修改错误提示部分：
 service.interceptors.response.use(
   (response) => {
-    const res = response.data
-    if (res.code === 200) {
-      return res
-    } else {
-      // 增加兜底值，若res.message不存在则显示“未知错误”
-      const errorMsg = res.message || '未知错误'
-      alert(`接口失败：${errorMsg}`)
-      return Promise.reject(res)
-    }
+    // 文件流下载（blob/arraybuffer）直接返回二进制
+    const rt = response?.config?.responseType
+    if (rt === 'blob' || rt === 'arraybuffer') return response.data
+
+    // 统一返回后端 body：由页面/业务代码按 res.code 处理
+    return response.data
   },
   (error) => {
     let errorMsg = '接口调用失败'
