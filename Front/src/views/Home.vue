@@ -767,7 +767,7 @@ import { ref, reactive, onMounted, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import LuckyExcel from 'luckyexcel';
 import '../styles/home.css'; // Import styles here
-import request from '@/utils/request';
+import { updatePasswordApi } from '@/api/auth';
 import { searchStandards, changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, exportExcel, uploadExcel, deleteFile } from '@/api/standard';
 import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/api/admin';
 import ReportCenter from './ReportCenter.vue'; 
@@ -911,6 +911,12 @@ const handleViewDetail = async (standard_no) => {
     alert('未找到标准信息');
     return;
   }
+
+  const fileId = item.fileId ?? item.id;
+  if (fileId == null || fileId === '') {
+    alert('无法获取文件ID(fileId)，无法查看详情');
+    return;
+  }
   
   // 打开模态
   detailModalVisible.value = true;
@@ -919,8 +925,7 @@ const handleViewDetail = async (standard_no) => {
   
   try {
     // 调用后端接口获取 Excel 流
-    // 假设 item.id 就是 fileId
-    const blob = await exportExcel(item.id);
+    const blob = await exportExcel(fileId);
     if (blob) {
       // 使用 LuckyExcel 解析 Blob
       LuckyExcel.transformExcelToLucky(blob, function(exportJson, luckysheetfile){
@@ -986,7 +991,11 @@ const handleEdit = async (id) => {
     alert('未找到要编辑的标准');
     return;
   }
-  currentStandardId.value = item.id; // 保存 fileId
+  currentStandardId.value = item.fileId ?? item.id; // 保存 fileId（兼容旧字段）
+  if (currentStandardId.value == null || currentStandardId.value === '') {
+    alert('无法获取文件ID(fileId)，无法编辑');
+    return;
+  }
   isEditingStandard.value = true;
   standardForm.standard_no = item.standard_no || '';
   standardForm.standard_name = item.standard_name || '';
@@ -995,8 +1004,7 @@ const handleEdit = async (id) => {
 
   // 加载 Excel 数据并初始化 Luckysheet
   try {
-    // 假设 item.id 是 fileId
-    const blob = await exportExcel(item.id);
+    const blob = await exportExcel(currentStandardId.value);
     if (blob) {
       // 使用 LuckyExcel 解析 Blob
       LuckyExcel.transformExcelToLucky(blob, function(exportJson, luckysheetfile){
@@ -1069,7 +1077,12 @@ const downloadCurrentExcel = async () => {
       alert('无法找到文件信息');
       return;
     }
-    const blob = await exportExcel(item.id);
+    const fileId = item.fileId ?? item.id;
+    if (fileId == null || fileId === '') {
+      alert('无法获取文件ID(fileId)，下载失败');
+      return;
+    }
+    const blob = await exportExcel(fileId);
     if (blob) {
       // 创建下载链接
       const url = window.URL.createObjectURL(blob);
@@ -1392,7 +1405,7 @@ const handleUpdatePassword = async () => {
     }
 
     // 调用后端修改密码接口
-    const response = await request.post('/user/password', passwordForm);
+    const response = await updatePasswordApi(passwordForm);
     if (response.code === 200) {
       successMsg.value = '密码修改成功！3秒后返回首页';
       // 清空表单
@@ -1407,7 +1420,7 @@ const handleUpdatePassword = async () => {
       errorMsg.value = response.message || '修改失败，请重试';
     }
   } catch (error) {
-    errorMsg.value = '网络错误，请检查接口地址或后端服务是否正常';
+    errorMsg.value = error?.message || '网络错误，请检查接口地址或后端服务是否正常';
   } finally {
     isLoading.value = false; // 结束加载
   }
