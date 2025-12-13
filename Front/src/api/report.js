@@ -20,7 +20,7 @@ export const getProjectList = (fileId) => {
  */
 export const exportSelectedProjects = (selectedItems) => {
   return request({
-    url: '/api/excel/export/selected',
+    url: '/excel/export/selected',
     method: 'post',
     data: selectedItems, // 请求体为选中项数组
     responseType: 'blob' // 接收文件流（Excel）
@@ -35,7 +35,7 @@ export const exportSelectedProjects = (selectedItems) => {
 export const exportExcel = (fileId) => {
   return request({
     // 对应：GET /api/excel/export/{fileId}
-    url: `/api/excel/export/${fileId}`,
+    url: `/excel/export/${fileId}`,
     method: 'get',
     responseType: 'blob' // 关键：接收文件流
   });
@@ -61,7 +61,7 @@ export const deleteFile = (fileId) => {
 export const uploadExcel = (formData) => {
   return request({
     // 对应：POST /api/excel/upload
-    url: '/api/excel/upload',
+    url: '/excel/upload',
     method: 'post',
     data: formData,
     headers: { 

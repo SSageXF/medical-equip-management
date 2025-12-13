@@ -1,4 +1,4 @@
-import request from '@/api/request';
+import request from '@/utils/request';
 
 // const useMock = import.meta.env.VITE_MOCK === 'true' || import.meta.env.MODE === 'development';
 
@@ -163,7 +163,7 @@ export const addStandard = (payload) => {
     });
   }
 
-  return request.post('/addStandard', payload).then(res => {
+  return request.post('/api/addStandard', payload).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '标准新增成功', data: res?.data ?? res };
   }).catch(err => {
@@ -204,7 +204,7 @@ export const changeStandard = (payload) => {
     });
   }
 
-  return request.post('/changeStandard', payload).then(res => {
+  return request.post('/api/changeStandard', payload).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '修改成功', data: res?.data ?? null };
   }).catch(err => {
@@ -288,7 +288,12 @@ export const deleteFile = (fileId) => {
     url: `/error/deletefile/${fileId}`,
     method: 'delete'
   }).then(res => {
-    if (res && typeof res === 'object' && 'code' in res) return res;
+    if (res && typeof res === 'object') {
+      if ('code' in res) return res;
+      if ('success' in res) {
+        return { code: res.success ? 200 : 400, message: res.message || (res.success ? '删除成功' : '删除失败'), data: res.data ?? res };
+      }
+    }
     return { code: 200, message: res?.message || '删除成功', data: res?.data ?? res };
   });
 };
@@ -333,7 +338,12 @@ export const uploadExcel = (formData) => {
     data: formData,
     headers: { 'Content-Type': 'multipart/form-data' }
   }).then(res => {
-    if (res && typeof res === 'object' && 'code' in res) return res;
+    if (res && typeof res === 'object') {
+      if ('code' in res) return res;
+      if ('success' in res) {
+        return { code: res.success ? 200 : 400, message: res.message || (res.success ? '上传成功' : '上传失败'), data: res.data ?? res };
+      }
+    }
     return { code: 200, message: res?.message || '上传成功', data: res?.data ?? res };
   });
 };
@@ -362,7 +372,7 @@ export const deleteStandard = (payload) => {
     });
   }
 
-  return request.post('/deleteStandard', payload).then(res => {
+  return request.post('/api/deleteStandard', payload).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '删除成功', data: res?.data ?? null };
   }).catch(err => {

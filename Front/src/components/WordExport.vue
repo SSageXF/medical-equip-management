@@ -144,7 +144,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue';
-import request from '@/api/request'; // 统一走 /api 代理
+import request from '@/utils/request'; // 导入请求工具
 
 // 英文字段名到中文字段名的映射表
 const fieldNameMap = {
@@ -588,6 +588,7 @@ const handleExport = async () => {
     console.log('========================');
     
     // 调用后端导出接口，使用blob响应类型
+    // 修正API路径为后端实际提供的路径 /api/export_word
     const response = await request.post('/api/export_word', exportParams, {
       responseType: 'blob',
       headers: {
@@ -596,24 +597,26 @@ const handleExport = async () => {
     });
     
     // 处理二进制响应，创建下载链接
-    if (!(response instanceof Blob)) throw new Error('响应不是有效的Blob对象');
-
-    // 有些后端在出错时会把 JSON 也以 blob 返回，这里做一次兜底解析
-    if (response.type && (response.type.includes('application/json') || response.type.includes('text/plain'))) {
-      const text = await response.text();
-      try {
-        const errJson = JSON.parse(text);
-        alert(`导出失败：${errJson.message || '未知错误'}`);
-      } catch {
-        alert(text || '导出失败：未知错误');
-      }
-      return;
+    // 检查响应类型是否为Blob
+    if (!(response instanceof Blob)) {
+      throw new Error('响应不是有效的Blob对象');
     }
     
-    // 文件名（若后端需要自定义文件名，建议后续在接口层返回 name 或提供独立 header；此处使用默认命名）
-    const fileName = `${standardNo.value}_${exportType.value === 'standard' ? '标准文档' : '自定义文档'}_${new Date().getTime()}.docx`;
-
-    const url = window.URL.createObjectURL(response);
+    // 获取文件名
+    let fileName = `${standardNo.value}_${exportType.value === 'standard' ? '标准文档' : '自定义文档'}_${new Date().getTime()}.docx`;
+    
+    // 尝试从Content-Disposition头获取文件名
+    const contentDisposition = response.headers ? response.headers['content-disposition'] : null;
+    if (contentDisposition) {
+      const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
+      if (filenameMatch && filenameMatch[1]) {
+        fileName = decodeURIComponent(filenameMatch[1]);
+      }
+    }
+    
+    // 创建Blob对象
+    const blob = new Blob([response], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     
     link.href = url;
