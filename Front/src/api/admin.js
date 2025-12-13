@@ -1,4 +1,4 @@
-import request from '@/api/request';
+import request from '@/utils/request';
 
 // const useMock = import.meta.env.VITE_MOCK === 'true' || import.meta.env.MODE === 'development';
 
@@ -121,20 +121,7 @@ export const deleteCount = (data) => {
  * body: { user_id, new_password }
  */
 export const changePassword = (data) => {
-  if (useMock) {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const user = mockUsers.find(u => u.user_id === data.user_id);
-        if (!user) {
-          resolve({ code: 404, message: '用户不存在' });
-          return;
-        }
-        // Update mock stored password so view can display it
-        user.password = data.new_password;
-        resolve({ code: 200, message: '密码修改成功' });
-      }, 200);
-    });
-  }
+
   return request.post('/changePassword/changePassword', data).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '密码修改成功', data: res?.data ?? null };

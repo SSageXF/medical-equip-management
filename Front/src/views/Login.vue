@@ -155,11 +155,27 @@ const handleLogin = async () => {
       return;
     }
 
-    // ✅ 使用真实后端接口（只传后端需要的字段）
-    const response = await loginApi({
-      user_name: loginForm.user_name,
-      password: loginForm.password
-    });
+    // ✅ 使用真实后端接口
+    const response = await loginApi(loginForm);
+
+    // ✅ 暂时保留模拟后端逻辑（当你没连后端时）
+    //await new Promise(resolve => setTimeout(resolve, 1000));
+
+    /*let mockResponse;
+    if (loginForm.user_name === 'admin' && loginForm.password === '123456') {
+      mockResponse = {
+        code: 200,
+        message: '登录成功',
+        data: { user_name: 'admin', role: 1 }
+      };
+    } else if (loginForm.user_name !== 'admin') {
+      mockResponse = { code: 401, message: '用户名不存在' };
+    } else {
+      mockResponse = { code: 401, message: '密码错误' };
+    }*/
+
+    // ✅ 结果处理逻辑保持一致
+    //const response = mockResponse; // 或者使用真实的 response
 
     if (response.code === 200) {
       localStorage.setItem('userInfo', JSON.stringify(response.data));

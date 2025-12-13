@@ -70,15 +70,27 @@
 <script setup>
 import { ref, reactive, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { updatePasswordApi } from '@/api/auth';
+import request from '@/utils/request';
 
 // 路由实例（用于取消时返回主页）
 const router = useRouter();
 
-// 表单数据（参数名与后端接口严格一致：Old_password、New_password）
+const getCurrentUserName = () => {
+  try {
+    const raw = localStorage.getItem('userInfo');
+    if (!raw) return '';
+    const info = JSON.parse(raw);
+    return info?.user_name || info?.user_id || '';
+  } catch {
+    return '';
+  }
+};
+
+// 表单数据（与 components/ChangePassword.vue 保持一致：user_name、Old_password、New_password）
 const passwordForm = reactive({
-  old_password: '',
-  new_password: ''
+  user_name: getCurrentUserName(),
+  Old_password: '',
+  New_password: ''
 });
 
 // 确认新密码（前端二次校验）
@@ -103,6 +115,26 @@ const handleUpdatePassword = async () => {
     isLoading.value = true;
     errorMsg.value = '';
     successMsg.value = '';
+    confirmError.value = '';
+
+    // 与 components/ChangePassword.vue 一致：必须带 user_name（@RequestParam）
+    if (!passwordForm.user_name || !String(passwordForm.user_name).trim()) {
+      errorMsg.value = '未获取到登录用户信息，请重新登录';
+      isLoading.value = false;
+      return;
+    }
+
+    if (!String(passwordForm.Old_password || '').trim()) {
+      errorMsg.value = '旧密码不能为空';
+      isLoading.value = false;
+      return;
+    }
+
+    if (!String(passwordForm.New_password || '').trim()) {
+      errorMsg.value = '新密码不能为空';
+      isLoading.value = false;
+      return;
+    }
 
     // 1. 前端预校验：新密码一致性
     if (passwordForm.New_password !== confirmPassword.value) {
@@ -111,8 +143,17 @@ const handleUpdatePassword = async () => {
       return;
     }
 
-    // 2. 调用后端修改密码接口（POST /user/password）
-    const response = await updatePasswordApi(passwordForm);
+    // 2. 与 components/ChangePassword.vue 一致：用 x-www-form-urlencoded 提交，满足 @RequestParam
+    const params = new URLSearchParams();
+    params.append('user_name', String(passwordForm.user_name));
+    params.append('Old_password', String(passwordForm.Old_password));
+    params.append('New_password', String(passwordForm.New_password));
+
+    const response = await request.post('/api/user/password', params, {
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded'
+      }
+    });
 
     // 3. 处理接口响应（对接后端返回格式）
     if (response.code === 200) {
@@ -131,8 +172,14 @@ const handleUpdatePassword = async () => {
     }
 
   } catch (error) {
-    // 兜底：理论上 updatePasswordApi 已经返回 {code,message}
-    errorMsg.value = error?.message || '网络错误，请稍后重试';
+    // 与 components/ChangePassword.vue 一致的错误兜底
+    let errorMessage = '修改密码失败，请检查网络连接或后端服务是否正常';
+    if (error?.response?.data) {
+      errorMessage = error.response.data?.message || errorMessage;
+    } else if (error?.message) {
+      errorMessage = error.message;
+    }
+    errorMsg.value = errorMessage;
   } finally {
     isLoading.value = false;
   }

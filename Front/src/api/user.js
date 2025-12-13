@@ -38,7 +38,7 @@ export function changePassword(user_id, new_password) {
 // 5. 新增标准
 export function addStandard(standard_no, standard_name, appendices) {
   return request({
-    url: '/addStandard',
+    url: '/api/addStandard',
     method: 'post',
     data: { standard_no, standard_name, appendices }
   })
@@ -47,7 +47,7 @@ export function addStandard(standard_no, standard_name, appendices) {
 // 6. 修改标准
 export function changeStandard(standard_no, appendix_id, appendix_data) {
   return request({
-    url: '/changeStandard',
+    url: '/api/changeStandard',
     method: 'post',
     data: { standard_no, appendix_id, appendix_data }
   })

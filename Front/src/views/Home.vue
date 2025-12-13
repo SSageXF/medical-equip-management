@@ -100,11 +100,10 @@
       <!-- 右侧内容区 -->
       <main class="home-content">
 
-        <div v-if="currentView === 'wordExport'" class="content-word-export">
-          <!-- 导入的WordExport组件 -->
-          <WordExport />
-        </div>
-
+          <div v-if="currentView === 'wordExport'" class="content-word-export">
+            <!-- 导入的WordExport组件 -->
+            <WordExport />
+          </div>
         <!-- 标准数据库区域 -->
         <div v-if="currentView === 'standard'" class="content-standard">
           <h2 class="page-title">标准数据库管理</h2>
@@ -769,35 +768,16 @@ import LuckyExcel from 'luckyexcel';
 import '../styles/home.css'; // Import styles here
 import { updatePasswordApi } from '@/api/auth';
 import { searchStandards, changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, exportExcel, uploadExcel, deleteFile } from '@/api/standard';
+import { transformLuckyToExcel } from '@/utils/excelHelper';
 import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/api/admin';
 import ReportCenter from './ReportCenter.vue'; 
 
 import WordExport from '../components/WordExport.vue';
 
-
 // 1. 路由与基础状态
 const router = useRouter();
 const currentView = ref('standard'); // 默认进入标准数据库页面
-const getSafeUserInfo = () => {
-  const fallback = { user_name: '', role: 1 };
-  const raw = localStorage.getItem('userInfo');
-  if (!raw) return fallback;
-
-  try {
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object') {
-      return { ...fallback, ...parsed };
-    }
-  } catch (e) {
-    // ignore
-  }
-
-  // 无效缓存会导致页面渲染失败，直接清理
-  localStorage.removeItem('userInfo');
-  return fallback;
-};
-
-const userInfo = ref(getSafeUserInfo());
+const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || '{"user_name":"","role":1}'));
 // sidebar collapsed state
 const sidebarCollapsed = ref(false);
 
@@ -861,7 +841,17 @@ watch(standardModalVisible, (newVal) => {
     });
   }
 });
-
+const handlePasswordChangeSuccess = () => {
+  // 显示成功消息
+  showSuccessToast.value = true;
+  successToastMsg.value = '密码修改成功';
+  
+  // 3秒后隐藏提示并返回首页
+  setTimeout(() => {
+    showSuccessToast.value = false;
+    currentView.value = 'home';
+  }, 3000);
+};
 const confirmCallback = ref(null);
 
 const showConfirm = (callback) => {
@@ -923,9 +913,9 @@ onMounted(async () => {
   }
 });
 // 3. 详情、编辑功能（预留）
-const handleViewDetail = async (standard_no) => {
-  // 查找对应的 item 以获取 id (fileId)
-  const item = searchResult.value.find(x => x.standard_no === standard_no);
+const handleViewDetail = async (key) => {
+  // 兼容从列表传入 standard_no 或 fileId/id
+  const item = searchResult.value.find(x => x.standard_no === key || x.id === key || x.fileId === key);
   if (!item) {
     alert('未找到标准信息');
     return;
@@ -940,7 +930,7 @@ const handleViewDetail = async (standard_no) => {
   // 打开模态
   detailModalVisible.value = true;
   detailLoading.value = true;
-  detailData.value = { standard_no }; // 临时显示标题
+  detailData.value = { standard_no: item.standard_no || String(key) }; // 临时显示标题
   
   try {
     // 调用后端接口获取 Excel 流
@@ -1148,11 +1138,8 @@ const submitStandard = async () => {
     return;
   }
 
-  // 编辑模式：先删除旧文件，再上传新文件
-  // 注意：这里我们模拟保存过程，因为前端将 Luckysheet 数据转回 Excel Blob 比较复杂
-  // 实际项目中通常会将 JSON 数据传给后端，或者使用 exceljs 在前端转换
-  
-  // const sheetData = window.luckysheet.getAllSheets(); // 获取所有表格数据
+  // 编辑模式：按接口规范“先删除旧 fileId 相关内容，再上传新的 Excel 二进制流”
+  const sheetData = window.luckysheet?.getAllSheets?.() || [];
   
   // 1. 删除旧文件
   try {
@@ -1172,8 +1159,15 @@ const submitStandard = async () => {
 
   // 2. 上传新文件
   const formData = new FormData();
-  // 模拟文件流 (此处需要集成 Luckysheet 导出逻辑，将 sheetData 转为 Blob)
-  formData.append('file', new Blob(['fake excel content'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'updated.xlsx');
+  try {
+    const excelBlob = await transformLuckyToExcel(sheetData);
+    const fileName = `${standardForm.standard_no || 'updated'}_${Date.now()}.xlsx`;
+    formData.append('file', excelBlob, fileName);
+  } catch (e) {
+    console.error(e);
+    alert('导出Excel失败，无法上传保存');
+    return;
+  }
 
   try {
     // 复用 uploadExcel 接口
@@ -1491,13 +1485,9 @@ const openSendModal = async (msg) => {
   // Load Excel for preview
   sendLoading.value = true;
   try {
-    const fileId = msg.fileId ?? msg.id;
-    if (fileId == null || fileId === '') {
-      alert('无法获取文件ID(fileId)，无法预览');
-      return;
-    }
-    console.log('Fetching excel for fileId:', fileId);
-    const blob = await exportExcel(fileId);
+    // Assuming msg has id (fileId)
+    console.log('Fetching excel for id:', msg.id);
+    const blob = await exportExcel(msg.id);
     if (blob) {
       // 使用 LuckyExcel 解析 Blob
       LuckyExcel.transformExcelToLucky(blob, function(exportJson, luckysheetfile){

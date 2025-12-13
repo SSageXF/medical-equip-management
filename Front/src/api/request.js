@@ -32,8 +32,8 @@ const MOCK_DATA = {
   '/addCount/addCount': { code: 200, message: '模拟新增账号成功' },
   '/deleteCount/deleteCount': { code: 200, message: '模拟删除账号成功' },
   '/changePassword/changePassword': { code: 200, message: '模拟修改密码成功' },
-  '/addStandard': { code: 200, message: '模拟新增标准成功' },
-  '/changeStandard': { code: 200, message: '模拟修改标准成功' },
+  '/api/addStandard': { code: 200, message: '模拟新增标准成功' },
+  '/api/changeStandard': { code: 200, message: '模拟修改标准成功' },
   '/get_error_messages/get_error_messages': {
     code: 200,
     message: '获取成功',
@@ -48,8 +48,7 @@ const MOCK_DATA = {
 
 // 创建axios实例（匹配Vite代理的基础路径）
 const service = axios.create({
-  // 不设置统一前缀：每个接口按后端文档使用真实路径（有的带 /api，有的不带）
-  baseURL: '',
+  baseURL: '/api', // 与后端API基础路径一致
   timeout: 5000,
   headers: { 'Content-Type': 'application/json' }
 })

@@ -37,23 +37,9 @@ const router = createRouter({
   routes
 });
 
-function getStoredUserInfo() {
-  const raw = localStorage.getItem('userInfo');
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object') return parsed;
-  } catch (e) {
-    // ignore
-  }
-  // userInfo 存在但不可解析/无效：清理避免白屏
-  localStorage.removeItem('userInfo');
-  return null;
-}
-
 // 路由守卫：未登录用户跳转登录页
 router.beforeEach((to, from, next) => {
-  const isLoggedIn = !!getStoredUserInfo();
+  const isLoggedIn = !!localStorage.getItem('userInfo');
   if (to.meta.requiresAuth && !isLoggedIn) {
     next('/login');
   } else {
