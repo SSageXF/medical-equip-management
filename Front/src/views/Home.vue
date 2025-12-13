@@ -778,7 +778,26 @@ import WordExport from '../components/WordExport.vue';
 // 1. 路由与基础状态
 const router = useRouter();
 const currentView = ref('standard'); // 默认进入标准数据库页面
-const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || '{"user_name":"","role":1}'));
+const getSafeUserInfo = () => {
+  const fallback = { user_name: '', role: 1 };
+  const raw = localStorage.getItem('userInfo');
+  if (!raw) return fallback;
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      return { ...fallback, ...parsed };
+    }
+  } catch (e) {
+    // ignore
+  }
+
+  // 无效缓存会导致页面渲染失败，直接清理
+  localStorage.removeItem('userInfo');
+  return fallback;
+};
+
+const userInfo = ref(getSafeUserInfo());
 // sidebar collapsed state
 const sidebarCollapsed = ref(false);
 
@@ -1472,9 +1491,13 @@ const openSendModal = async (msg) => {
   // Load Excel for preview
   sendLoading.value = true;
   try {
-    // Assuming msg has id (fileId)
-    console.log('Fetching excel for id:', msg.id);
-    const blob = await exportExcel(msg.id);
+    const fileId = msg.fileId ?? msg.id;
+    if (fileId == null || fileId === '') {
+      alert('无法获取文件ID(fileId)，无法预览');
+      return;
+    }
+    console.log('Fetching excel for fileId:', fileId);
+    const blob = await exportExcel(fileId);
     if (blob) {
       // 使用 LuckyExcel 解析 Blob
       LuckyExcel.transformExcelToLucky(blob, function(exportJson, luckysheetfile){

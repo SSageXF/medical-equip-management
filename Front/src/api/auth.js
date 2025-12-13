@@ -1,4 +1,3 @@
-// src/api/auth.js
 import request from './request';
 
 
@@ -56,23 +55,27 @@ export const loginApi = (data) => {
     return Promise.reject(err);
   });
 };
+// ... 其他代码保持不变 ...
 
-// 修改自身密码：POST /user/password
-// body: { Old_password: string, New_password: string }
+// 修改自身密码：POST /api/user/update-password
+// body参数：{ user_id: string, old_password: string, new_password: string }
 export const updatePasswordApi = (payload) => {
   return request({
-    url: '/user/password',
+    url: '/api/user/update-password', // 匹配后端接口路径
     method: 'POST',
-    data: payload
+    // 后端使用@RequestParam接收，需要用params传递（而非data）
+    params: {
+      user_id: payload.userId,       // 对应后端user_id参数
+      old_password: payload.oldPassword, // 对应后端old_password参数
+      new_password: payload.newPassword  // 对应后端new_password参数
+    }
   }).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '密码修改成功', data: res?.data ?? null };
   }).catch(err => {
-    // axios error
     if (err && err.response) {
       return { code: err.response.status || 500, message: err.response.data?.message || '请求失败', data: null };
     }
-    // non-axios error
     if (err && typeof err === 'object' && 'message' in err) {
       return { code: err.code || 500, message: err.message || '请求失败', data: null };
     }
