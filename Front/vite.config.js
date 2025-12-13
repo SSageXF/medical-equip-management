@@ -14,12 +14,21 @@ export default defineConfig({
   // vite.config.js 中的 server.proxy 部分
 server: {
   proxy: {
-    '/api': {
-      target: 'http://localhost:8080', // 你的后端服务地址
-      changeOrigin: true,
-      // 新增：删除请求路径中的/api前缀，与后端路径匹配
-      rewrite: (path) => path.replace(/^\/api/, '')
-    }
+    // 统一把前端发出的真实后端路径转发到后端服务，路径不做改写
+    '/api': { target: 'http://localhost:8080', changeOrigin: true },
+    '/error': { target: 'http://localhost:8080', changeOrigin: true },
+    '/auth': { target: 'http://localhost:8080', changeOrigin: true },
+    '/user': { target: 'http://localhost:8080', changeOrigin: true },
+    '/standard': { target: 'http://localhost:8080', changeOrigin: true },
+    '/excel': { target: 'http://localhost:8080', changeOrigin: true },
+    // 管理员模块接口
+    '/checkCount': { target: 'http://localhost:8080', changeOrigin: true },
+    '/addCount': { target: 'http://localhost:8080', changeOrigin: true },
+    '/deleteCount': { target: 'http://localhost:8080', changeOrigin: true },
+    '/changePassword': { target: 'http://localhost:8080', changeOrigin: true },
+    // 报错模块接口
+    '/get_error_messages': { target: 'http://localhost:8080', changeOrigin: true },
+    '/send_error_message': { target: 'http://localhost:8080', changeOrigin: true }
   }
 },
   resolve: {

@@ -1,4 +1,4 @@
-import request from '@/utils/request';
+import request from '@/api/request';
 
 // const useMock = import.meta.env.VITE_MOCK === 'true' || import.meta.env.MODE === 'development';
 
@@ -163,7 +163,7 @@ export const addStandard = (payload) => {
     });
   }
 
-  return request.post('/api/addStandard', payload).then(res => {
+  return request.post('/addStandard', payload).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '标准新增成功', data: res?.data ?? res };
   }).catch(err => {
@@ -204,7 +204,7 @@ export const changeStandard = (payload) => {
     });
   }
 
-  return request.post('/api/changeStandard', payload).then(res => {
+  return request.post('/changeStandard', payload).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '修改成功', data: res?.data ?? null };
   }).catch(err => {
@@ -362,7 +362,7 @@ export const deleteStandard = (payload) => {
     });
   }
 
-  return request.post('/api/deleteStandard', payload).then(res => {
+  return request.post('/deleteStandard', payload).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '删除成功', data: res?.data ?? null };
   }).catch(err => {

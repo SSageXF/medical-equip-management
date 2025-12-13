@@ -77,8 +77,8 @@ const router = useRouter();
 
 // 表单数据（参数名与后端接口严格一致：Old_password、New_password）
 const passwordForm = reactive({
-  Old_password: '',
-  New_password: ''
+  old_password: '',
+  new_password: ''
 });
 
 // 确认新密码（前端二次校验）
