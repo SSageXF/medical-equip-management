@@ -778,19 +778,19 @@
 
 /* Edit / Equipment buttons */
 .btn.edit {
-  background-color: var(--md-sys-color-secondary);
+  background-color: var(--md-sys-color-success);
   color: #fff;
 }
 .btn.edit:hover {
-  background-color: var(--md-sys-color-secondary-hover);
+  background-color: var(--md-sys-color-success-hover);
 }
 
 .btn.equipment-btn {
-  background-color: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
+  background-color: var(--md-sys-color-neutral);
+  color: #fff;
 }
 .btn.equipment-btn:hover {
-  background-color: #ced6ed;
+  background-color: var(--md-sys-color-neutral-hover);
 }
 
 /* Table Styles - Clean & Spacious */
