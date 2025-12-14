@@ -463,12 +463,12 @@
                   <td>
                     <span
                       class="status-badge"
-                      :class="Number(m.error_status ?? m.status) === 1 ? 'published' : 'pending'"
-                    >{{ Number(m.error_status ?? m.status) === 1 ? '已处理' : '未处理' }}</span>
+                      :class="getErrorStatusValue(m) === 1 ? 'published' : 'pending'"
+                    >{{ getErrorStatusValue(m) === 1 ? '已处理' : '未处理' }}</span>
                   </td>
                   <td>
                     <div style="display:flex; gap:8px;">
-                      <button v-if="Number(m.error_status ?? m.status) !== 1" class="btn primary" @click="confirmModifyError(m)">确认修改</button>
+                      <button v-if="getErrorStatusValue(m) !== 1" class="btn primary" @click="confirmModifyError(m)">确认修改</button>
                       <button class="btn danger" @click="confirmDeleteError(m)">删除</button>
                     </div>
                   </td>
@@ -1227,6 +1227,38 @@ const submitStandard = async () => {
 };
 
 // 报错处理
+const getErrorStatusValue = (item) => {
+  const isProcessed = (raw) => {
+    if (raw === 1 || raw === '1' || raw === true) return true
+    if (raw === 0 || raw === '0' || raw === false || raw == null) return false
+
+    const s = String(raw).trim()
+    if (s === '1') return true
+    if (s === '0' || s === '') return false
+
+    // 兼容后端/数据库可能返回中文状态
+    if (s.includes('已处理') || s.includes('已提交') || s.includes('处理完成') || s.includes('完成')) return true
+    if (s.includes('未处理') || s.includes('待处理') || s.includes('未提交')) return false
+
+    const n = Number(s)
+    if (!Number.isNaN(n)) return n === 1
+    return false
+  }
+
+  // 有些后端可能同时返回多个字段且不一致：只要任一字段为已处理，就按已处理渲染
+  const candidates = [
+    item?.status,
+    item?.error_status,
+    item?.errorStatus,
+    item?.error_state,
+    item?.errorState,
+    item?.handled,
+    item?.isHandled
+  ]
+
+  return candidates.some(isProcessed) ? 1 : 0
+}
+
 const loadErrorMessages = async () => {
   try {
     const res = await getErrorMessages();

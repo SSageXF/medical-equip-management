@@ -9,6 +9,7 @@
   
   --md-sys-color-secondary: #506287; /* Slate blueish */
   --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-hover: #445372;
   --md-sys-color-secondary-container: #dbe2f9;
   --md-sys-color-on-secondary-container: #0d1d39;
 
@@ -777,19 +778,19 @@
 
 /* Edit / Equipment buttons */
 .btn.edit {
-  background-color: var(--md-sys-color-success);
+  background-color: var(--md-sys-color-secondary);
   color: #fff;
 }
 .btn.edit:hover {
-  background-color: var(--md-sys-color-success-hover);
+  background-color: var(--md-sys-color-secondary-hover);
 }
 
 .btn.equipment-btn {
-  background-color: var(--md-sys-color-neutral);
-  color: #fff;
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
 }
 .btn.equipment-btn:hover {
-  background-color: var(--md-sys-color-neutral-hover);
+  background-color: #ced6ed;
 }
 
 /* Table Styles - Clean & Spacious */
@@ -1326,53 +1327,6 @@
   cursor: pointer;
   transition: all 0.2s ease;
   min-width: 80px;
-}
-
-.btn.secondary {
-  background: #f3f4f6;
-  color: #374151;
-  border: 1px solid #d1d5db;
-}
-
-.btn.secondary:hover {
-  background: #e5e7eb;
-  border-color: #9ca3af;
-}
-
-.btn.primary {
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
-  color: #ffffff;
-  border: 1px solid #1d4ed8;
-}
-
-.btn.primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.3);
-}
-
-.btn.primary:disabled {
-  background: #9ca3af;
-  border-color: #9ca3af;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-/* 设备使用按钮样式 */
-.btn.equipment-btn {
-  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
-  color: #ffffff;
-  border: 1px solid #059669;
-  padding: 6px 12px;
-  font-size: 12px;
-  border-radius: 6px;
-}
-
-.btn.equipment-btn:hover {
-  background: linear-gradient(135deg, #047857 0%, #059669 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.3);
 }
 
 /* 响应式布局 */
