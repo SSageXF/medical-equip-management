@@ -1,0 +1,8 @@
+### 测试1：查看所有账号（GET请求）
+GET http://localhost:8080/checkCount/checkCount
+Accept: application/json
+### 测试2：正常新增账号（POST请求，角色=质量人员，role=4）
+POST http://localhost:8080/addCount/addCount
+Content-Type: application/x-www-form-urlencoded  // 表单格式，与现有接口一致
+
+user_id=quality001&user_name=质量人员王五&password=123456&role=4
