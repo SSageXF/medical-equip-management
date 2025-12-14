@@ -16,6 +16,15 @@ const normalizeError = (err, fallbackMessage = '请求失败') => {
   return null
 }
 
+const normalizeErrorItem = (item) => {
+  if (!item || typeof item !== 'object') return item
+  const error_id = item.error_id ?? item.errorId ?? item.id
+  const standard_no = item.standard_no ?? item.standardNo ?? item.stand_no ?? item.standNo
+  const error_desc = item.error_desc ?? item.errorDesc ?? item.desc ?? item.description
+  const error_status = item.error_status ?? item.errorStatus ?? item.status
+  return { ...item, error_id, standard_no, error_desc, error_status }
+}
+
 /**
  * 获取标准详情
  * 接口: GET /standard/detail?standard_no=xxx
@@ -78,20 +87,54 @@ export const changeStandard = (payload) => {
 
 /**
  * 获取报错信息列表
- * 接口: GET /error/get_error_messages
+ * 接口(以 Vite 代理为准):
+ * - GET /get_error_messages/get_error_messages
+ * - 兼容旧：GET /error/get_error_messages
  */
 export const getErrorMessages = () => {
-  // 兼容后端返回 { error_messages: [...] } 或 { data: [...] }
+  const pickList = (res) => {
+    // 兼容多种返回：{code,message,error_messages:[]}/{code,message,data:[]}/{data:{...}}/纯数组
+    const root = res && typeof res === 'object' ? res : {}
+    const inner = root.data && typeof root.data === 'object' ? root.data : null
+    const list =
+      root.error_messages ??
+      root.errorMessages ??
+      root.messages ??
+      root.list ??
+      root.counts ??
+      root.data ??
+      inner?.error_messages ??
+      inner?.errorMessages ??
+      inner?.data ??
+      inner?.list
+    return Array.isArray(list) ? list : []
+  }
+
+  const normalizeRes = (res) => {
+    if (Array.isArray(res)) return { code: 200, message: '', data: res.map(normalizeErrorItem) }
+    if (res && typeof res === 'object' && 'code' in res) {
+      return { code: res.code, message: res.message, data: pickList(res).map(normalizeErrorItem) }
+    }
+    return { code: 200, message: res?.message || '', data: pickList(res).map(normalizeErrorItem) }
+  }
+
+  // 先按代理配置走 /get_error_messages，再兼容旧 /error
   return request
-    .get('/error/get_error_messages')
-    .then((res) => {
-      if (res && typeof res === 'object' && 'code' in res) {
-        return { code: res.code, message: res.message, data: res.error_messages ?? res.data ?? [] }
-      }
-      return { code: 200, message: res?.message || '', data: res?.error_messages ?? res?.data ?? [] }
-    })
-    .catch((err) => {
+    .get('/get_error_messages/get_error_messages')
+    .then((res) => normalizeRes(res))
+    .catch(async (err) => {
       const handled = normalizeError(err)
+      // 404/4xx 时尝试旧路径
+      if (handled && handled.code && handled.code !== 200) {
+        try {
+          const res2 = await request.get('/error/get_error_messages')
+          return normalizeRes(res2)
+        } catch (err2) {
+          const handled2 = normalizeError(err2)
+          if (handled2) return { ...handled2, data: [] }
+          return { ...handled, data: [] }
+        }
+      }
       if (handled) return { ...handled, data: [] }
       return Promise.reject(err)
     })
@@ -105,6 +148,28 @@ export const getErrorMessages = () => {
 export const sendErrorMessage = (payload) => {
   return request
     .post('/send_error_message/send_error_message', payload)
+    .then((res) => normalize(res, '发送成功'))
+    .catch((err) => {
+      const handled = normalizeError(err)
+      if (handled) return handled
+      return Promise.reject(err)
+    })
+}
+
+// 数据输入员：反馈报错处理结果
+// 后端：POST /feedback/dataFixComplete  (@RequestParam: error_id, error_status, standard_no[可选])
+export const sendDataFixComplete = (payload) => {
+  const params = new URLSearchParams()
+  params.append('error_id', String(payload?.error_id ?? ''))
+  params.append('error_status', String(payload?.error_status ?? ''))
+  if (payload?.standard_no) params.append('standard_no', String(payload.standard_no))
+
+  return request({
+    url: '/feedback/dataFixComplete',
+    method: 'POST',
+    data: params,
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+  })
     .then((res) => normalize(res, '发送成功'))
     .catch((err) => {
       const handled = normalizeError(err)
