@@ -1196,3 +1196,8 @@
   }
 
 }
+
+/* Luckysheet 覆盖：去掉底部统计区的“紫色细线”背景 */
+.luckysheet-stat-area {
+  background-color: var(--md-sys-color-surface) !important;
+}

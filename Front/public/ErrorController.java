@@ -89,5 +89,103 @@ public class ErrorController {
 
         return response;
     }
+
+    /**
+     * 根据错误ID删除错误记录
+     * DELETE /error/delete/{errorId}
+     */
+    @DeleteMapping("/delete/{errorId}")
+    public Map<String, Object> deleteError(@PathVariable Integer errorId) {
+        Map<String, Object> response = new HashMap<>();
+
+        if (errorId == null) {
+            response.put("code", 400);
+            response.put("message", "errorId 不能为空");
+            return response;
+        }
+
+        int affected = errorService.deleteErrorById(errorId);
+
+        if (affected > 0) {
+            response.put("code", 200);
+            response.put("message", "删除成功");
+        } else {
+            response.put("code", 404);
+            response.put("message", "未找到对应的错误记录");
+        }
+
+        return response;
+    }
+
+    /**
+     * 提交错误：将错误状态从0（待处理）更新为1（已提交）
+     * POST /error/submit/{errorId}
+     */
+    @PostMapping("/submit/{errorId}")
+    public Map<String, Object> submitError(@PathVariable Integer errorId) {
+        Map<String, Object> response = new HashMap<>();
+
+        if (errorId == null) {
+            response.put("code", 400);
+            response.put("message", "errorId 不能为空");
+            return response;
+        }
+
+        int affected = errorService.submitError(errorId);
+
+        if (affected > 0) {
+            response.put("code", 200);
+            response.put("message", "提交成功");
+        } else {
+            response.put("code", 404);
+            response.put("message", "未找到对应的错误记录或错误状态不是待处理（0）");
+        }
+
+        return response;
+    }
+
+    /**
+     * 新增错误记录
+     * POST /error/add
+     */
+    @PostMapping("/add")
+    public Map<String, Object> addError(@RequestBody Map<String, Object> request) {
+        Map<String, Object> response = new HashMap<>();
+
+        String standardNo = (String) request.get("standard_no");
+        String standardName = (String) request.get("standard_name");
+        String errorInfo = (String) request.get("error_info");
+
+        // 参数校验
+        if (standardNo == null || standardNo.trim().isEmpty()) {
+            response.put("code", 400);
+            response.put("message", "standard_no（国标编号）不能为空");
+            return response;
+        }
+
+        if (standardName == null || standardName.trim().isEmpty()) {
+            response.put("code", 400);
+            response.put("message", "standard_name（国标名称）不能为空");
+            return response;
+        }
+
+        if (errorInfo == null || errorInfo.trim().isEmpty()) {
+            response.put("code", 400);
+            response.put("message", "error_info（报错信息）不能为空");
+            return response;
+        }
+
+        int affected = errorService.addError(standardNo, standardName, errorInfo);
+
+        if (affected > 0) {
+            response.put("code", 200);
+            response.put("message", "新增成功");
+        } else {
+            response.put("code", 500);
+            response.put("message", "新增失败，请检查数据格式或数据库连接");
+        }
+
+        return response;
+    }
 }
 
