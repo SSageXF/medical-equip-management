@@ -9,7 +9,7 @@ import request from '@/api/request';
 export const getProjectList = (fileId) => {
   return request({
     // 后端 Excel 相关接口统一挂在 /api/excel 下（vite proxy 会转发）
-    url: '/api/excel/project/list',
+    url: '/excel/project/list',
     method: 'get',
     params: fileId ? { fileId } : {} // 可选参数：fileId
   }).then(res => {
@@ -26,7 +26,7 @@ export const getProjectList = (fileId) => {
  */
 export const exportSelectedProjects = (selectedItems) => {
   return request({
-    url: '/api/excel/export/selected',
+    url: '/excel/export/selected',
     method: 'post',
     data: selectedItems, // 请求体为选中项数组
     responseType: 'blob' // 接收文件流（Excel）

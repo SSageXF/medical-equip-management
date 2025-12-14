@@ -23,8 +23,12 @@ const normalizeErrorItem = (item) => {
   const standard_name = item.standard_name ?? item.standardName
   const error_info = item.error_info ?? item.errorInfo ?? item.eorro_info ?? item.eorroInfo
   const error_desc = item.error_desc ?? item.errorDesc ?? item.desc ?? item.description
-  const error_status = item.error_status ?? item.errorStatus ?? item.status
-  return { ...item, error_id, standard_no, standard_name, error_info, error_desc, error_status }
+  // 确保状态字段统一处理：优先使用 error_status，其次 status，默认 0（未处理）
+  const rawStatus = item.error_status ?? item.errorStatus ?? item.status ?? 0
+  // 统一转换为数字：0=未处理，1=已处理
+  const error_status = Number(rawStatus) === 1 ? 1 : 0
+  const status = error_status // 同时设置 status 字段，确保兼容性
+  return { ...item, error_id, standard_no, standard_name, error_info, error_desc, error_status, status }
 }
 
 /**

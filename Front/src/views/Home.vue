@@ -887,6 +887,7 @@ const toggleSidebar = () => {
 
 // 2. 标准列表（分页组件内加载）
 const errorList = ref([]); // 报错信息列表
+const processedErrorIds = ref(new Set()); // 保存所有已处理的errorId集合，用于状态保护
 // 详情模态状态
 const detailModalVisible = ref(false);
 const detailData = ref(null);
@@ -1281,6 +1282,24 @@ const loadErrorMessages = async () => {
     const res = await getErrorMessages();
     if (res.code === 200) {
       errorList.value = res.data || [];
+      // 保护所有已处理的状态：如果后端返回的状态还是未处理，但该errorId在已处理集合中，强制设置为已处理
+      errorList.value.forEach((item, index) => {
+        const errorId = item?.error_id ?? item?.errorId ?? item?.id;
+        if (errorId != null && processedErrorIds.value.has(String(errorId))) {
+          // 如果该errorId在已处理集合中，确保状态为已处理
+          const currentStatus = Number(item.error_status ?? item.status ?? 0);
+          if (currentStatus !== 1) {
+            errorList.value[index].error_status = 1;
+            errorList.value[index].status = 1;
+          }
+        } else {
+          // 如果后端返回的状态是已处理，也添加到已处理集合中
+          const currentStatus = Number(item.error_status ?? item.status ?? 0);
+          if (currentStatus === 1 && errorId != null) {
+            processedErrorIds.value.add(String(errorId));
+          }
+        }
+      });
     } else {
       alert('获取报错信息失败：' + (res.message || '未知错误'));
     }
@@ -1305,7 +1324,20 @@ const confirmModifyError = async (item) => {
     const res = await submitError(errorId);
     if (res.code === 200) {
       triggerSuccessToast(`报错【${item?.standard_no || ''}】已处理`);
-      await loadErrorMessages();
+      // 将errorId添加到已处理集合中
+      processedErrorIds.value.add(String(errorId));
+      // 立即更新本地状态，确保界面及时反映
+      const index = errorList.value.findIndex(
+        m => (m.error_id ?? m.errorId ?? m.id) === errorId
+      );
+      if (index !== -1) {
+        errorList.value[index].error_status = 1;
+        errorList.value[index].status = 1;
+      }
+      // 延迟重新加载，给后端时间更新数据库，loadErrorMessages会自动保护所有已处理的状态
+      setTimeout(async () => {
+        await loadErrorMessages();
+      }, 500);
     } else {
       alert('提交失败：' + (res.message || '未知错误'));
     }
@@ -1324,6 +1356,8 @@ const confirmDeleteError = async (item) => {
     try {
       const res = await deleteError(errorId);
       if (res.code === 200) {
+        // 从已处理集合中移除
+        processedErrorIds.value.delete(String(errorId));
         triggerSuccessToast('删除成功');
         await loadErrorMessages();
       } else {
