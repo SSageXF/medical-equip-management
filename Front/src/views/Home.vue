@@ -748,6 +748,11 @@ const openEquipmentModal = (record) => {
   equipmentForm.useEquipment = record.useEquipment || ''
   equipmentModalVisible.value = true
 }
+// 关闭设备使用模态框 - 新增此方法！
+const closeEquipmentModal = () => {
+  equipmentModalVisible.value = false
+  resetEquipmentForm()
+}
 
 // 重置设备表单
 const resetEquipmentForm = () => {
