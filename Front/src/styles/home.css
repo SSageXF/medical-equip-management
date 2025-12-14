@@ -1127,6 +1127,43 @@
   margin: 0;
 }
 
+
+.home-container {
+  padding: 20px;
+}
+
+.content-standard {
+  margin-bottom: 20px;
+}
+
+/* 设备使用模态框样式 */
+:deep(.el-dialog__body) {
+  padding: 20px;
+}
+
+:deep(.el-form-item__label) {
+  font-weight: 500;
+}
+
+:deep(.el-textarea__inner) {
+  resize: vertical;
+  min-height: 80px;
+}
+
+/* 操作按钮样式 */
+.el-button + .el-button {
+  margin-left: 8px;
+}
+
+.el-button--warning {
+  background-color: #e6a23c;
+  border-color: #e6a23c;
+}
+
+.el-button--warning:hover {
+  background-color: #d4881f;
+  border-color: #d4881f;
+}
 /* 响应式布局 */
 @media (max-width: 992px) {
   .features-grid {

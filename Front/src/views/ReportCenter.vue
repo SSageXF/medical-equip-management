@@ -225,15 +225,15 @@ const error = ref('');
 const exportModalVisible = ref(false);
 const exportName = ref('报表导出_' + new Date().toLocaleDateString());
 const allFields = ref([
-  { label: '项目编号', value: 'projectNo' },
-  { label: '项目名称', value: 'projectName' },
-  { label: '项目要求', value: 'projectRequirement' },
-  { label: '使用设备', value: 'equipment' },
-  { label: '项目方法', value: 'projectMethod' },
-  { label: '标准编号', value: 'standardNo' },
-  { label: '标准名称', value: 'standardName' }
+  { label: '项目编号', value: '项目编号' },  // 修改：value改为中文
+  { label: '项目名称', value: '项目名称' },
+  { label: '项目要求', value: '项目要求' },
+  { label: '使用设备', value: '使用设备' },
+  { label: '项目方法', value: '项目方法' },
+  { label: '标准编号', value: '标准编号' },
+  { label: '标准名称', value: '标准名称' }
 ]);
-const selectedFields = ref(['projectNo', 'projectName', 'standardNo', 'standardName']);
+const selectedFields = ref(['项目编号', '项目名称', '项目要求', '使用设备', '项目方法', '标准编号', '标准名称']);
 
 // Excel预览编辑相关状态
 const previewModalVisible = ref(false);
@@ -278,7 +278,19 @@ const confirmExport = async () => {
   }
 
   try {
-    const blob = await exportSelectedProjects(selectedProjects.value, selectedFields.value);
+    // 构建新的请求数据结构
+        const exportData = [];
+        selectedProjects.value.forEach(project => {
+          selectedFields.value.forEach(field => {
+            exportData.push({
+              fileId: project.fileId,
+              fieldName:
+     field
+            });
+          });
+        });
+    const blob = await exportSelectedProjects(exportData);
+    
     downloadFile(blob, exportName.value);
     
     closeExportModal();
@@ -306,7 +318,7 @@ const openSelectedPreview = () => {
           projectNo: project.projectNo,
           projectName: project.projectName,
           projectRequirement: project.projectRequirement,
-          equipment: project.equipment,
+          equipment: project.equipment || '',
           projectMethod: project.projectMethod,
           standardNo: standard.standard_no,
           standardName: standard.standard_name
@@ -449,7 +461,7 @@ const groupProjectByFileId = (data) => {
       projectNo: item.projectNo,
       projectName: item.projectName,
       projectRequirement: item.projectRequirement,
-      equipment: item.equipment,
+      equipment: item.equipment || '',
       projectMethod: item.projectMethod
     });
   });
