@@ -212,7 +212,6 @@
 import { ref, onMounted, computed } from 'vue';
 // 导入接口
 import { getProjectList, exportSelectedProjects, exportExcel, deleteFile, uploadExcel } from '@/api/report';
-import { useMock, mockGetProjectList, mockExportSelectedProjects } from '@/mock/reportMock';
 // 导入Excel工具函数
 import { transformLuckyToExcel, downloadFile } from '@/utils/excelHelper';
 
@@ -252,8 +251,7 @@ const selectedPreviewData = ref([]);
 const fetchProjects = async () => {
   try {
     loading.value = true;
-    const requestFn = useMock ? mockGetProjectList : getProjectList;
-    const res = await requestFn();
+    const res = await getProjectList();
     
     if (res.code === 200) {
       standards.value = groupProjectByFileId(res.data);
@@ -262,10 +260,10 @@ const fetchProjects = async () => {
         item.isExpanded = false;
       });
     } else {
-      error.value = res.message || (useMock ? '模拟数据加载失败' : '获取数据失败');
+      error.value = res.message || '获取数据失败';
     }
   } catch (err) {
-    error.value = useMock ? '模拟数据加载异常' : '网络错误，无法获取数据';
+    error.value = '网络错误，无法获取数据';
     console.error('获取项目数据失败：', err);
   } finally {
     loading.value = false;
@@ -280,16 +278,13 @@ const confirmExport = async () => {
   }
 
   try {
-    const exportFn = useMock ? mockExportSelectedProjects : exportSelectedProjects;
-    const blob = await exportFn(selectedProjects.value, selectedFields.value);
+    const blob = await exportSelectedProjects(selectedProjects.value, selectedFields.value);
     downloadFile(blob, exportName.value);
     
     closeExportModal();
     selectedProjects.value = [];
   } catch (err) {
-    const errMsg = useMock 
-      ? '模拟导出异常' 
-      : (err.response?.data?.message || err.message || '未知错误');
+    const errMsg = err.response?.data?.message || err.message || '未知错误';
     alert(`导出失败: ${errMsg}`);
     console.error('导出失败：', err);
   }

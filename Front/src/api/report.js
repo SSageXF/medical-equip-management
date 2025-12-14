@@ -11,6 +11,11 @@ export const getProjectList = (fileId) => {
     url: '/excel/project/list',
     method: 'get',
     params: fileId ? { fileId } : {} // 可选参数：fileId
+  }).then(res => {
+    // 后端可能直接返回数组，也可能返回 {code,data}
+    if (Array.isArray(res)) return { code: 200, message: '获取成功', data: res };
+    if (res && typeof res === 'object' && 'code' in res) return res;
+    return { code: 200, message: res?.message || '获取成功', data: res?.data ?? res };
   });
 };
 
@@ -35,7 +40,7 @@ export const exportSelectedProjects = (selectedItems) => {
 export const exportExcel = (fileId) => {
   return request({
     // 对应：GET /api/excel/export/{fileId}
-    url: `/excel/export/${fileId}`,
+    url: `/api/excel/export/${fileId}`,
     method: 'get',
     responseType: 'blob' // 关键：接收文件流
   });
@@ -48,10 +53,17 @@ export const exportExcel = (fileId) => {
 export const deleteFile = (fileId) => {
   return request({
     // 对应：DELETE /error/deletefile/{fileId}
-    // 注意：后端路径不带 /api 前缀；本项目 dev 通过 baseURL='/api' + proxy rewrite 转发到真实后端
     url: `/error/deletefile/${fileId}`,
     method: 'delete'
-  });
+  }).then(res => {
+    if (res && typeof res === 'object') {
+      if ('code' in res) return res
+      if ('success' in res) {
+        return { code: res.success ? 200 : 400, message: res.message || (res.success ? '删除成功' : '删除失败'), data: res.data ?? res }
+      }
+    }
+    return { code: 200, message: res?.message || '删除成功', data: res?.data ?? res }
+  })
 };
 
 /**
@@ -61,12 +73,20 @@ export const deleteFile = (fileId) => {
 export const uploadExcel = (formData) => {
   return request({
     // 对应：POST /api/excel/upload
-    url: '/excel/upload',
+    url: '/api/excel/upload',
     method: 'post',
     data: formData,
     headers: { 
       'Content-Type': 'multipart/form-data' // 上传文件必须的请求头
     },
     timeout: 30000 // 上传文件超时时间延长至30秒
-  });
+  }).then(res => {
+    if (res && typeof res === 'object') {
+      if ('code' in res) return res
+      if ('success' in res) {
+        return { code: res.success ? 200 : 400, message: res.message || (res.success ? '上传成功' : '上传失败'), data: res.data ?? res }
+      }
+    }
+    return { code: 200, message: res?.message || '上传成功', data: res?.data ?? res }
+  })
 };
