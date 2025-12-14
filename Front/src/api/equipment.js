@@ -9,12 +9,3 @@ export const addEquipmentUsage = (data) => {
     data: data
   });
 };
-
-// 获取使用设备信息
-export const getEquipmentUsage = (fileId, projectNo) => {
-  return request({
-    url: '/api/equipment-usage',
-    method: 'GET',
-    params: { fileId, projectNo }
-  });
-};
