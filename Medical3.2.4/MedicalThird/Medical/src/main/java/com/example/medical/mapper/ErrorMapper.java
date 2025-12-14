@@ -1,5 +1,7 @@
 package com.example.medical.mapper;
 
+import org.apache.ibatis.annotations.Delete;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -15,5 +17,34 @@ public interface ErrorMapper {
 
     @Update("UPDATE std_standard_appendix SET appendix_data = #{appendixData} WHERE standard_no = #{standardNo} AND appendix_id = #{appendixId}")
     int updateAppendixData(@Param("standardNo") String standardNo, @Param("appendixId") Integer appendixId, @Param("appendixData") String appendixData);
+
+    /**
+     * 根据错误ID删除错误记录
+     * @param errorId 错误ID
+     * @return 受影响的行数
+     */
+    @Delete("DELETE FROM biz_error_basic WHERE error_id = #{errorId}")
+    int deleteErrorById(@Param("errorId") Integer errorId);
+
+    /**
+     * 提交错误：将错误状态从0（待处理）更新为1（已提交）
+     * @param errorId 错误ID
+     * @return 受影响的行数
+     */
+    @Update("UPDATE biz_error_basic SET error_status = 1 WHERE error_id = #{errorId} AND error_status = 0")
+    int submitError(@Param("errorId") Integer errorId);
+
+    /**
+     * 新增错误记录
+     * @param standardNo 国标编号
+     * @param standardName 国标名称
+     * @param errorInfo 报错信息
+     * @return 受影响的行数
+     */
+    @Insert("INSERT INTO biz_error_basic (standard_no, standard_name, error_info, error_status) " +
+            "VALUES (#{standardNo}, #{standardName}, #{errorInfo}, 0)")
+    int insertError(@Param("standardNo") String standardNo, 
+                    @Param("standardName") String standardName, 
+                    @Param("errorInfo") String errorInfo);
 }
 
