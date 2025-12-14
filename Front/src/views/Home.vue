@@ -145,7 +145,7 @@
                     <button v-if="userInfo.role === 2" class="btn edit" @click="handleEdit(item.id || item.standard_no)">编辑</button>
                     <button class="btn view-btn" @click="handleViewDetail(item.standard_no || item.id)">详情</button>
                      <!-- 新增：更改使用设备按钮 -->
-                     <button v-if="[2].includes(userInfo.role)" class="btn equipment-btn" @click="openEquipmentModal(item)">更改使用设备</button>
+                     <button v-if="[5].includes(userInfo.role)" class="btn equipment-btn" @click="openEquipmentModal(item)">更改使用设备</button>
                     <button v-if="userInfo.role === 1" class="btn delete" @click="doDeleteStandard(item)">删除</button>
                     <button v-if="[3,4,5,6].includes(userInfo.role)" class="btn danger" @click="openSendModal(item)">报错</button>
                   </td>
@@ -791,16 +791,11 @@ const equipmentForm = reactive({
 // 打开设备使用模态框
 const openEquipmentModal = (record) => {
   currentEquipmentRecord.value = record
-  equipmentForm.fileId = record.id || record.fileId
+  // 自动读取fileId：优先使用fileId字段，如果没有则使用id字段
+  equipmentForm.fileId = record.fileId ?? record.id ?? null
   equipmentForm.projectNo = record.projectNo || ''
   equipmentForm.useEquipment = record.useEquipment || ''
   equipmentModalVisible.value = true
-}
-
-// 关闭设备使用模态框
-const closeEquipmentModal = () => {
-  equipmentModalVisible.value = false
-  resetEquipmentForm()
 }
 
 // 重置设备表单
