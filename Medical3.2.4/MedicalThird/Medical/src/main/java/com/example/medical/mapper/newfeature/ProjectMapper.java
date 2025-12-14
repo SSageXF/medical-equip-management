@@ -49,38 +49,36 @@ public interface ProjectMapper {
      */
     @Select("<script>" +
             "SELECT DISTINCT " +
-            "esi.file_id as fileId " + // 从主表取fileId，避免LEFT JOIN导致的null
-            // 只有fields非空时，才拼接后续字段（避免多余逗号）
-            "<if test='fields != null and fields.size > 0'>" +
-            "   , " +
+            "eir.file_id as fileId " +
+            "<if test='fields != null and fields.size() > 0'>," +
             "   <foreach collection='fields' item='field' separator=','> " +
             "       <choose> " +
             "           <when test='field == \"项目编号\"'>COALESCE(eir.project_no, eor.project_no) as projectNo</when> " +
             "           <when test='field == \"项目名称\"'>COALESCE(eir.project_name, eor.project_name) as projectName</when> " +
             "           <when test='field == \"项目要求\"'>COALESCE(eir.project_requirement, eor.project_requirement) as projectRequirement</when> " +
-            "           <when test='field == \"使用设备\"'>'' as useEquipment</when> " +
+            "           <when test='field == \"使用设备\"'>eeu.use_equipment as useEquipment</when> " +
             "           <when test='field == \"项目方法\"'>'' as projectMethod</when> " +
             "           <when test='field == \"标准编号\"'>esi.standard_no as standardNo</when> " +
             "           <when test='field == \"标准名称\"'>esi.standard_name as standardName</when> " +
-            "           <!-- 新增：字段不匹配时，默认返回空字符串（避免SQL报错） -->" +
-            "           <otherwise>'' as ${field != null ? field.replaceAll(' ', '') : 'unknownField'}</otherwise> " +
             "       </choose> " +
             "   </foreach> " +
             "</if> " +
             "FROM excel_standard_info esi " +
             "LEFT JOIN excel_inspection_requirement eir ON esi.file_id = eir.file_id " +
             "LEFT JOIN excel_other_requirement eor ON esi.file_id = eor.file_id " +
-            // 只有fileIds非空时，才拼接WHERE条件（避免IN()空括号）
-            "<if test='fileIds != null and fileIds.size > 0'>" +
+            "<!-- 新增：关联使用设备表 -->" +
+            "LEFT JOIN excel_equipment_usage eeu ON esi.file_id = eeu.file_id " +
             "WHERE esi.file_id IN " +
             "<foreach collection='fileIds' item='fileId' open='(' separator=',' close=')'>" +
             "   #{fileId}" +
             "</foreach>" +
-            "</if>" +
             "</script>")
     List<ExportProjectDTO> selectExportProjectsByFields(
             @Param("fileIds") List<Long> fileIds,
             @Param("fields") List<String> fields);
+    /**
+     * 根据fileId和附录代码查询附录内容
+     */
     @Select("SELECT appendix_content " +
             "FROM excel_appendix " +
             "WHERE file_id = #{fileId} AND appendix_code = #{appendixCode} " +
