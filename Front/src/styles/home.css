@@ -1,6 +1,8 @@
 :root {
   /* Color Palette */
-  --md-sys-color-primary: #0b57d0;
+  /* Google blue */
+  --md-sys-color-primary: #1a73e8;
+  --md-sys-color-primary-hover: #1765cc;
   --md-sys-color-on-primary: #ffffff;
   --md-sys-color-primary-container: #d3e3fd;
   --md-sys-color-on-primary-container: #041e49;
@@ -17,9 +19,16 @@
   --md-sys-color-outline: #747775;
   --md-sys-color-outline-variant: #c4c7c5;
 
-  --md-sys-color-error: #ba1a1a;
-  --md-sys-color-success: #146c2e;
-  --md-sys-color-warning: #e6a23c;
+  /* Google red/green/yellow */
+  --md-sys-color-error: #d93025;
+  --md-sys-color-error-hover: #c5221f;
+  --md-sys-color-success: #188038;
+  --md-sys-color-success-hover: #137333;
+  --md-sys-color-warning: #f9ab00;
+  --md-sys-color-warning-hover: #f29900;
+
+  --md-sys-color-neutral: #5f6368;
+  --md-sys-color-neutral-hover: #4a4d52;
 
   /* Typography */
   --font-family-base: 'Roboto', 'Segoe UI', BlinkMacSystemFont, system-ui, -apple-system, sans-serif;
@@ -235,7 +244,7 @@
 
 .sidebar-toggle:hover {
   opacity: 0.85;
-  color: #0b57d0;
+  color: var(--md-sys-color-primary);
 }
 
 .sidebar-toggle:focus-visible {
@@ -710,7 +719,7 @@
   box-shadow: none;
 }
 .btn.primary:hover, .search-btn:hover, .btn.theme-submit:hover {
-  background-color: #0b4db5; /* Slightly darker */
+  background-color: var(--md-sys-color-primary-hover);
   box-shadow: var(--elevation-1);
   transform: translateY(-1px);
 }
@@ -741,20 +750,46 @@
   box-shadow: none;
 }
 .new-standard:hover {
-  background-color: #0b4db5; /* match search hover */
+  background-color: var(--md-sys-color-primary-hover);
   box-shadow: var(--elevation-1);
   transform: translateY(-1px);
 }
 
 /* Danger Button */
 .btn.danger, .btn.delete {
-  background-color: #fff;
-  color: var(--md-sys-color-error);
-  border: 1px solid var(--md-sys-color-outline-variant);
+  background-color: var(--md-sys-color-error);
+  color: #fff;
+  border: none;
 }
 .btn.danger:hover, .btn.delete:hover {
-  background-color: #fff0f0;
-  border-color: var(--md-sys-color-error);
+  background-color: var(--md-sys-color-error-hover);
+}
+
+/* Secondary Button */
+.btn.secondary {
+  background-color: var(--md-sys-color-neutral);
+  color: #fff;
+  border: none;
+}
+.btn.secondary:hover {
+  background-color: var(--md-sys-color-neutral-hover);
+}
+
+/* Edit / Equipment buttons */
+.btn.edit {
+  background-color: var(--md-sys-color-success);
+  color: #fff;
+}
+.btn.edit:hover {
+  background-color: var(--md-sys-color-success-hover);
+}
+
+.btn.equipment-btn {
+  background-color: var(--md-sys-color-neutral);
+  color: #fff;
+}
+.btn.equipment-btn:hover {
+  background-color: var(--md-sys-color-neutral-hover);
 }
 
 /* Table Styles - Clean & Spacious */

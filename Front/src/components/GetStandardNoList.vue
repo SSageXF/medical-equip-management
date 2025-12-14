@@ -85,10 +85,37 @@ export default {
     }
   },
   methods: {
-    async fetchStandardNoList() {
+    normalizeStandardItem(item) {
+      if (!item || typeof item !== 'object') return item
+      const standard_no = item.standard_no ?? item.standardNo ?? item.id ?? item.fileId
+      const standard_name = item.standard_name ?? item.standardName
+      const input_time = item.input_time ?? item.inputTime
+      const id = item.id ?? item.fileId
+      const fileId = item.fileId ?? item.id
+      return { ...item, standard_no, standard_name, input_time, id, fileId }
+    },
+
+    async fetchStandardNoList(keyword = '') {
       try {
         this.loading = true
         this.error = ''
+
+        const kw = String(keyword ?? '').trim()
+
+        // 关键词搜索：直接用 searchStandards，结果仍走本组件分页渲染
+        if (kw) {
+          const res = await searchStandards(kw)
+          if (res?.code === 200) {
+            const data = res.data
+            const list = Array.isArray(data) ? data : (data ? [data] : [])
+            this.standardList = list.map(this.normalizeStandardItem)
+            this.currentPage = 1
+            return
+          }
+          this.standardList = []
+          this.error = res?.message || '搜索失败'
+          return
+        }
         
         // 首先获取标准编号列表
         const response = await request.get('/api/get_standard_no_list')
@@ -108,15 +135,8 @@ export default {
         }
 
         // 若后端已返回完整对象列表（含 standard_no），直接使用
-        if (typeof list[0] === 'object' && list[0] !== null && ('standard_no' in list[0] || 'standardNo' in list[0])) {
-          this.standardList = list.map((x) => ({
-            ...x,
-            standard_no: x.standard_no ?? x.standardNo,
-            standard_name: x.standard_name ?? x.standardName,
-            input_time: x.input_time ?? x.inputTime,
-            id: x.id ?? x.fileId,
-            fileId: x.fileId ?? x.id
-          }))
+        if (typeof list[0] === 'object' && list[0] !== null && ('standard_no' in list[0] || 'standardNo' in list[0] || 'id' in list[0] || 'fileId' in list[0])) {
+          this.standardList = list.map(this.normalizeStandardItem)
           // 切换数据源后回到第一页，避免空页
           this.currentPage = 1
           return
@@ -132,7 +152,7 @@ export default {
           return Array.isArray(result.data) ? result.data : [result.data]
         })
 
-        this.standardList = detailedStandards
+        this.standardList = detailedStandards.map(this.normalizeStandardItem)
         this.currentPage = 1
       } catch (error) {
         this.standardList = []
@@ -167,111 +187,7 @@ export default {
 }
 
 .error {
-  color: #f56c6c;
-}
-
-.result-table-container {
-  overflow-x: auto;
-}
-
-.result-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-}
-
-.result-table thead th {
-  background: #f3f6f9;
-  padding: 12px;
-  color: #334155;
-  text-align: left;
-}
-
-.result-table td {
-  padding: 12px;
-  border-bottom: 1px solid #eef2f6;
-}
-
-.result-table tr:hover td {
-  background: #fbfdff;
-}
-
-.btn {
-  padding: 6px 12px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  margin-right: 5px;
-}
-
-.btn.view-btn {
-  background-color: #409eff;
-  color: white;
-}
-
-.btn.view-btn:hover {
-  background-color: #66b1ff;
-}
-
-.btn.edit {
-  background-color: #67c23a;
-  color: white;
-}
-
-.btn.edit:hover {
-  background-color: #85ce61;
-}
-
-.btn.delete {
-  background-color: #f56c6c;
-  color: white;
-}
-
-.btn.delete:hover {
-  background-color: #f78989;
-}
-
-.btn.equipment-btn {
-  background-color: #e6a23c;
-  color: white;
-}
-
-.btn.equipment-btn:hover {
-  background-color: #ebb563;
-}
-
-.btn.danger {
-  background-color: #f56c6c;
-  color: white;
-}
-
-.btn.danger:hover {
-  background-color: #f78989;
-}
-
-.btn.danger {
-  background-color: #e6a23c;
-  color: white;
-}
-
-.btn.danger:hover {
-  background-color: #ebb563;
-}
-
-.btn.equipment-btn {
-  background-color: #909399;
-  color: white;
-}
-
-.btn.equipment-btn:hover {
-  background-color: #a6a9ad;
-}
-
-.no-result {
-  text-align: center;
-  padding: 20px;
-  color: #999;
+  color: var(--md-sys-color-error);
 }
 
 .pagination-container {

@@ -108,7 +108,18 @@
         <div v-if="currentView === 'standard' && userInfo.role !== 1" class="content-standard">
           <h2 class="page-title">标准数据库管理</h2>
 
-          <div class="search-bar" style="justify-content: flex-end;">
+          <div class="search-bar">
+            <input
+              type="text"
+              v-model="standardSearchKeyword"
+              class="search-input"
+              placeholder="输入标准编号(必须含年代号或关键词搜索...)"
+              @keyup.enter="handleStandardSearch"
+            >
+            <button class="btn primary search-btn" @click="handleStandardSearch" :disabled="standardSearchLoading">
+              <span v-if="standardSearchLoading">搜索中...</span>
+              <span v-else>搜索</span>
+            </button>
             <button v-if="userInfo.role === 2" class="btn primary new-standard" @click="openNewStandard">新增标准</button>
           </div>
           <!-- 新增：使用设备模态框 -->
@@ -453,11 +464,11 @@
                     <span
                       class="status-badge"
                       :class="Number(m.error_status ?? m.status) === 1 ? 'published' : 'pending'"
-                    >{{ Number(m.error_status ?? m.status) === 1 ? '已处理' : '待处理' }}</span>
+                    >{{ Number(m.error_status ?? m.status) === 1 ? '已处理' : '未处理' }}</span>
                   </td>
                   <td>
-                    <div v-if="Number(m.error_status ?? m.status) !== 1" style="display:flex; gap:8px;">
-                      <button class="btn primary" @click="confirmModifyError(m)">确认修改</button>
+                    <div style="display:flex; gap:8px;">
+                      <button v-if="Number(m.error_status ?? m.status) !== 1" class="btn primary" @click="confirmModifyError(m)">确认修改</button>
                       <button class="btn danger" @click="confirmDeleteError(m)">删除</button>
                     </div>
                   </td>
@@ -728,6 +739,17 @@ const refreshStandardList = async () => {
     // ignore
   }
 };
+
+const standardSearchKeyword = ref('');
+const standardSearchLoading = ref(false);
+const handleStandardSearch = async () => {
+  standardSearchLoading.value = true;
+  try {
+    await standardNoListRef.value?.fetchStandardNoList?.(standardSearchKeyword.value);
+  } finally {
+    standardSearchLoading.value = false;
+  }
+};
 // 添加设备使用相关状态
 const equipmentModalVisible = ref(false)
 const currentEquipmentRecord = ref(null)
@@ -786,11 +808,14 @@ const saveEquipmentUsage = async () => {
   
       if (response.code === 200) {
         ElMessage.success('设备使用信息保存成功')
+        console.log('刷新数据或更新当前记录:', currentEquipmentRecord.value)
         closeEquipmentModal()
         // 刷新数据或更新当前记录
         if (currentEquipmentRecord.value) {
           currentEquipmentRecord.value.useEquipment = equipmentForm.useEquipment
         }
+        // 保存成功后跳转到标准数据库管理页面
+        currentView.value = 'standard'
       } else {
         ElMessage.error(response.message || '保存失败')
       }
