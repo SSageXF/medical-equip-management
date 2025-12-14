@@ -37,5 +37,49 @@ public class ErrorService {
         }
         return excelFileRecordMapper.deleteById(fileId);
     }
+
+    /**
+     * 根据错误ID删除错误记录
+     * @param errorId 错误ID
+     * @return 受影响的行数（>0=删除成功，0=未找到）
+     */
+    public int deleteErrorById(Integer errorId) {
+        if (errorId == null) {
+            return 0;
+        }
+        return errorMapper.deleteErrorById(errorId);
+    }
+
+    /**
+     * 提交错误：将错误状态从0（待处理）更新为1（已提交）
+     * @param errorId 错误ID
+     * @return 受影响的行数（>0=提交成功，0=未找到或状态不是0）
+     */
+    public int submitError(Integer errorId) {
+        if (errorId == null) {
+            return 0;
+        }
+        return errorMapper.submitError(errorId);
+    }
+
+    /**
+     * 新增错误记录
+     * @param standardNo 国标编号
+     * @param standardName 国标名称
+     * @param errorInfo 报错信息
+     * @return 受影响的行数（>0=新增成功，0=新增失败）
+     */
+    public int addError(String standardNo, String standardName, String errorInfo) {
+        if (standardNo == null || standardNo.trim().isEmpty()) {
+            return 0;
+        }
+        if (standardName == null || standardName.trim().isEmpty()) {
+            return 0;
+        }
+        if (errorInfo == null || errorInfo.trim().isEmpty()) {
+            return 0;
+        }
+        return errorMapper.insertError(standardNo, standardName, errorInfo);
+    }
 }
 
