@@ -786,45 +786,64 @@ const resetEquipmentForm = () => {
 
 // 保存设备使用信息
 const saveEquipmentUsage = async () => {
-   console.log('开始保存设备使用信息', equipmentForm)
+  console.log('开始保存设备使用信息', equipmentForm)
   if (!equipmentForm.fileId || !equipmentForm.projectNo || !equipmentForm.useEquipment) {
     ElMessage.error('请填写完整的设备使用信息')
     return
   }
 
   try {
-      isSavingEquipment.value = true // 设置保存状态为true
-      console.log('发送API请求:', {
-        fileId: equipmentForm.fileId,
-        projectNo: equipmentForm.projectNo,
-        useEquipment: equipmentForm.useEquipment
-      })
-      const response = await addEquipmentUsage({
-        fileId: equipmentForm.fileId,
-        projectNo: equipmentForm.projectNo,
-        useEquipment: equipmentForm.useEquipment
-      })
-      console.log('API响应:', response)
-  
-      if (response.code === 200) {
+    isSavingEquipment.value = true // 设置保存状态为true
+    console.log('发送API请求:', {
+      fileId: equipmentForm.fileId,
+      projectNo: equipmentForm.projectNo,
+      useEquipment: equipmentForm.useEquipment
+    })
+    
+    const response = await addEquipmentUsage({
+      fileId: equipmentForm.fileId,
+      projectNo: equipmentForm.projectNo,
+      useEquipment: equipmentForm.useEquipment
+    })
+    
+    console.log('API响应完整信息:', response)
+    console.log('API响应code:', response?.code)
+    
+    // 检查响应结构，兼容不同的响应格式
+    const isSuccess = response?.code === 200 || response?.success === true || response?.status === 'success'
+    
+    if (isSuccess) {
+      console.log('保存成功，显示提示信息')
+      // 使用setTimeout确保提示信息能被正确渲染
+      setTimeout(() => {
         ElMessage.success('设备使用信息保存成功')
-        console.log('刷新数据或更新当前记录:', currentEquipmentRecord.value)
-        closeEquipmentModal()
-        // 刷新数据或更新当前记录
-        if (currentEquipmentRecord.value) {
-          currentEquipmentRecord.value.useEquipment = equipmentForm.useEquipment
-        }
-        // 保存成功后跳转到标准数据库管理页面
-        currentView.value = 'standard'
-      } else {
-        ElMessage.error(response.message || '保存失败')
+      }, 0)
+      
+      console.log('关闭设备使用模态框')
+      closeEquipmentModal()
+      
+      // 刷新数据或更新当前记录
+      if (currentEquipmentRecord.value) {
+        currentEquipmentRecord.value.useEquipment = equipmentForm.useEquipment
+        console.log('更新当前记录的设备使用信息:', currentEquipmentRecord.value)
       }
-    } catch (error) {
-      ElMessage.error('保存失败，请重试')
-      console.error('保存设备使用信息失败:', error)
-    } finally {
-      isSavingEquipment.value = false // 无论成功失败，都将保存状态设置为false
+      
+      console.log('跳转到标准数据库管理页面，设置currentView为standard')
+      // 使用setTimeout确保页面切换能被正确执行
+      setTimeout(() => {
+        currentView.value = 'standard'
+      }, 100)
+    } else {
+      console.log('保存失败，显示错误信息')
+      ElMessage.error(response?.message || '保存失败')
     }
+  } catch (error) {
+    console.error('保存设备使用信息失败:', error)
+    ElMessage.error('保存失败，请重试')
+  } finally {
+    console.log('设置保存状态为false')
+    isSavingEquipment.value = false // 无论成功失败，都将保存状态设置为false
+  }
 }
 
 // 1. 路由与基础状态
@@ -1227,6 +1246,38 @@ const submitStandard = async () => {
 };
 
 // 报错处理
+const getErrorStatusValue = (item) => {
+  const isProcessed = (raw) => {
+    if (raw === 1 || raw === '1' || raw === true) return true
+    if (raw === 0 || raw === '0' || raw === false || raw == null) return false
+
+    const s = String(raw).trim()
+    if (s === '1') return true
+    if (s === '0' || s === '') return false
+
+    // 兼容后端/数据库可能返回中文状态
+    if (s.includes('已处理') || s.includes('已提交') || s.includes('处理完成') || s.includes('完成')) return true
+    if (s.includes('未处理') || s.includes('待处理') || s.includes('未提交')) return false
+
+    const n = Number(s)
+    if (!Number.isNaN(n)) return n === 1
+    return false
+  }
+
+  // 有些后端可能同时返回多个字段且不一致：只要任一字段为已处理，就按已处理渲染
+  const candidates = [
+    item?.status,
+    item?.error_status,
+    item?.errorStatus,
+    item?.error_state,
+    item?.errorState,
+    item?.handled,
+    item?.isHandled
+  ]
+
+  return candidates.some(isProcessed) ? 1 : 0
+}
+
 const loadErrorMessages = async () => {
   try {
     const res = await getErrorMessages();
