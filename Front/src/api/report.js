@@ -53,7 +53,7 @@ export const exportExcel = (fileId) => {
 export const deleteFile = (fileId) => {
   return request({
     // 对应：DELETE /error/deletefile/{fileId}
-    url: `/error/deletefile/${fileId}`,
+    url: `/error/delete_file/${fileId}`,
     method: 'delete'
   }).then(res => {
     if (res && typeof res === 'object') {

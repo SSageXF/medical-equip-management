@@ -78,12 +78,12 @@ export const changeStandard = (payload) => {
 
 /**
  * 获取报错信息列表
- * 接口: POST /get_error_messages/get_error_messages
+ * 接口: GET /error/get_error_messages
  */
 export const getErrorMessages = () => {
   // 兼容后端返回 { error_messages: [...] } 或 { data: [...] }
   return request
-    .post('/get_error_messages/get_error_messages')
+    .get('/error/get_error_messages')
     .then((res) => {
       if (res && typeof res === 'object' && 'code' in res) {
         return { code: res.code, message: res.message, data: res.error_messages ?? res.data ?? [] }
@@ -118,7 +118,7 @@ export const sendErrorMessage = (payload) => {
  * 接口: DELETE /error/deletefile/{fileId}
  */
 export const deleteFile = (fileId) => {
-  return request({ url: `/error/deletefile/${fileId}`, method: 'delete' }).then((res) => {
+  return request({ url: `/error/delete_file/${fileId}`, method: 'delete' }).then((res) => {
     if (res && typeof res === 'object') {
       if ('code' in res) return res
       if ('success' in res) {

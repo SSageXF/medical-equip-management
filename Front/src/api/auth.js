@@ -20,10 +20,19 @@ export const loginApi = (data) => {
 // 修改自身密码：POST /user/password
 // body: { Old_password: string, New_password: string }
 export const updatePasswordApi = (payload) => {
+  // 后端使用 @RequestParam，需要使用 params 或 application/x-www-form-urlencoded
+  const params = new URLSearchParams();
+  params.append('user_id', String(payload.user_id || ''));
+  params.append('old_password', String(payload.old_password || ''));
+  params.append('new_password', String(payload.new_password || ''));
+  
   return request({
     url: '/user/password',
     method: 'POST',
-    data: payload
+    data: params,
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded'
+    }
   }).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '密码修改成功', data: res?.data ?? null };
