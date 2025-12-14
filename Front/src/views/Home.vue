@@ -786,11 +786,14 @@ const saveEquipmentUsage = async () => {
   
       if (response.code === 200) {
         ElMessage.success('设备使用信息保存成功')
+        console.log('刷新数据或更新当前记录:', currentEquipmentRecord.value)
         closeEquipmentModal()
         // 刷新数据或更新当前记录
         if (currentEquipmentRecord.value) {
           currentEquipmentRecord.value.useEquipment = equipmentForm.useEquipment
         }
+        // 保存成功后跳转到标准数据库管理页面
+        currentView.value = 'standard'
       } else {
         ElMessage.error(response.message || '保存失败')
       }
