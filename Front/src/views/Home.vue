@@ -802,10 +802,7 @@ const closeEquipmentModal = () => {
   equipmentModalVisible.value = false
   resetEquipmentForm()
 }
-<<<<<<< Updated upstream
-=======
 
->>>>>>> Stashed changes
 // 重置设备表单
 const resetEquipmentForm = () => {
   equipmentForm.fileId = null
