@@ -844,9 +844,9 @@ onMounted(() => {
 
 /* Excel编辑模态框样式 */
 .modal-excel {
-  width: calc(100% - 40px);
-  max-width: 1200px;
-  height: calc(100% - 80px);
+  width: min(1200px, 95vw);
+  height: 90vh;
+  max-height: 90vh;
   display: flex;
   flex-direction: column;
 }
@@ -856,12 +856,17 @@ onMounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-height: 0; /* 允许内部 flex 子项收缩，避免把弹窗撑出屏幕 */
+  overflow: hidden; /* 让滚动交给 Luckysheet 内部 */
+  position: relative;
 }
 
 .excel-editor {
-  position: absolute;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  height: calc(100% - 100px);
+  height: 100%;
+  position: relative;
 }
 
 /* 加载容器样式 */
@@ -994,8 +999,9 @@ onMounted(() => {
     margin-right: 0;
   }
   .modal-excel {
-    width: calc(100% - 20px);
-    height: calc(100% - 40px);
+    width: 96vw;
+    height: 92vh;
+    max-height: 92vh;
   }
 }
 </style>
