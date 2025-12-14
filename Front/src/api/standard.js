@@ -141,7 +141,8 @@ export const exportExcel = (fileId) => {
   return request({
     url: `/api/excel/export/${fileId}`,
     method: 'get',
-    responseType: 'blob' // 重要：指定响应类型为 blob
+    responseType: 'blob', // 重要：指定响应类型为 blob
+    timeout: 30000
   });
 };
 
@@ -155,7 +156,8 @@ export const uploadExcel = (formData) => {
     url: '/api/excel/upload',
     method: 'post',
     data: formData,
-    headers: { 'Content-Type': 'multipart/form-data' }
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 30000
   }).then(res => {
     if (res && typeof res === 'object') {
       if ('code' in res) return res;
