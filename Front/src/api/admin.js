@@ -32,7 +32,15 @@ export const getRoles = () => {
  * body: { user_name, password, role }
  */
 export const addCount = (data) => {
-  return request.post('/addCount/addCount', data).then(res => {
+  // 后端为 @RequestParam，需用表单/查询参数方式提交
+  const params = new URLSearchParams();
+  params.append('user_id', data?.user_id ?? '');
+  params.append('user_name', data?.user_name ?? '');
+  params.append('password', data?.password ?? '');
+  params.append('role', data?.role ?? '');
+  return request.post('/addCount/addCount', params, {
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+  }).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '账号添加成功', data: res?.data ?? res };
   }).catch(err => {
@@ -47,7 +55,8 @@ export const addCount = (data) => {
  * body: { user_id }
  */
 export const deleteCount = (data) => {
-  return request.post('/deleteCount/deleteCount', data).then(res => {
+  // 后端 DeleteCountController 为 GET + @RequestParam
+  return request.get('/deleteCount/deleteCount', { params: { user_id: data?.user_id } }).then(res => {
     if (res && typeof res === 'object' && 'code' in res) return res;
     return { code: 200, message: res?.message || '账户删除成功', data: res?.data ?? null };
   }).catch(err => {

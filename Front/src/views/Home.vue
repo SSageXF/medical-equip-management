@@ -47,7 +47,7 @@
               </span>
               <span class="nav-label">首页</span>
             </li>
-            <li class="nav-item" :class="{ active: currentView === 'standard' }" @click="currentView = 'standard'">
+            <li v-if="userInfo.role !== 1" class="nav-item" :class="{ active: currentView === 'standard' }" @click="currentView = 'standard'">
               <span class="nav-icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M7 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
               </span>
@@ -105,7 +105,7 @@
             <WordExport />
           </div>
         <!-- 标准数据库区域 -->
-        <div v-if="currentView === 'standard'" class="content-standard">
+        <div v-if="currentView === 'standard' && userInfo.role !== 1" class="content-standard">
           <h2 class="page-title">标准数据库管理</h2>
           
           <!-- 检索功能区 -->
@@ -240,7 +240,7 @@
                             
                             <!-- 功能卡片网格 -->
                             <div class="features-grid">
-                              <div class="feature-card" @click="currentView = 'standard'">
+                              <div v-if="userInfo.role !== 1" class="feature-card" @click="currentView = 'standard'">
                                 <div class="feature-icon">
                                   <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
                                     <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 16H6c-.55 0-1-.45-1-1V6c0-.55.45-1 1-1h12c.55 0 1 .45 1 1v12c0 .55-.45 1-1 1zm-4.44-6.19l-2.35 3.02-1.56-1.88c-.2-.25-.58-.24-.78.01l-1.74 2.23c-.26.33-.02.81.39.81h8.98c.41 0 .65-.47.4-.8l-2.55-3.39c-.19-.26-.59-.26-.79 0z" fill="#0b57d0"/>
@@ -546,6 +546,10 @@
               </div>
               <div class="modal-body">
                 <div class="form-group">
+                  <label class="form-label">用户ID</label>
+                  <input v-model="addForm.user_id" class="form-input" placeholder="请输入用户ID" />
+                </div>
+                <div class="form-group">
                   <label class="form-label">用户名</label>
                   <input v-model="addForm.user_name" class="form-input" placeholder="请输入用户名" />
                 </div>
@@ -614,7 +618,7 @@
                   </div>
                   <div class="form-group">
                     <label class="form-label">密码</label>
-                    <input class="form-input" :value="viewUser.password || '——'" disabled readonly />
+                    <input class="form-input" :value="(viewUser.password ?? '——')" disabled readonly />
                   </div>
                 </div>
               </div>
@@ -776,10 +780,25 @@ import WordExport from '../components/WordExport.vue';
 
 // 1. 路由与基础状态
 const router = useRouter();
-const currentView = ref('standard'); // 默认进入标准数据库页面
 const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || '{"user_name":"","role":1}'));
+// 管理员不应看到“标准数据库”，默认进入系统管理
+const currentView = ref(userInfo.value?.role === 1 ? 'system' : 'standard');
 // sidebar collapsed state
 const sidebarCollapsed = ref(false);
+
+const normalizeUserPassword = (user) => {
+  if (!user || typeof user !== 'object') return user;
+  const password =
+    user.password ??
+    user.user_password ??
+    user.userPassword ??
+    user.user_pwd ??
+    user.userPwd ??
+    user.pwd ??
+    user.passwd ??
+    user.PASSWORD;
+  return { ...user, password };
+};
 
 const toggleSidebar = () => {
   sidebarCollapsed.value = !sidebarCollapsed.value;
@@ -852,6 +871,8 @@ const handlePasswordChangeSuccess = () => {
     currentView.value = 'home';
   }, 3000);
 };
+// 通用确认弹窗状态（用于删除等危险操作）
+const confirmModalVisible = ref(false);
 const confirmCallback = ref(null);
 
 const showConfirm = (callback) => {
@@ -1227,7 +1248,7 @@ const usersLoading = ref(false);
 const roles = ref([]);
 
 const addModalVisible = ref(false);
-const addForm = reactive({ user_name: '', password: '', role: '' });
+const addForm = reactive({ user_id: '', user_name: '', password: '', role: '' });
 
 const pwdModalVisible = ref(false);
 const pwdForm = reactive({ user_id: '', new_password: '' });
@@ -1237,7 +1258,8 @@ const loadUsers = async () => {
   try {
     const res = await checkCount();
     if (res.code === 200) {
-      users.value = Array.isArray(res.counts) ? res.counts : [];
+      const list = Array.isArray(res.counts) ? res.counts : [];
+      users.value = list.map(normalizeUserPassword);
     } else {
       alert('获取用户列表失败：' + (res.message || '未知错误'));
     }
@@ -1256,6 +1278,7 @@ const loadUsers = async () => {
 };
 
 const openAddModal = () => {
+  addForm.user_id = '';
   addForm.user_name = '';
   addForm.password = '';
   addForm.role = '';
@@ -1276,12 +1299,29 @@ const openAddModal = () => {
 
 const submitAdd = async () => {
   try {
+    if (!addForm.user_id || !String(addForm.user_id).trim()) {
+      alert('请输入用户ID');
+      return;
+    }
+    if (!addForm.user_name || !String(addForm.user_name).trim()) {
+      alert('请输入用户名');
+      return;
+    }
+    if (!addForm.password || !String(addForm.password).trim()) {
+      alert('请设置初始密码');
+      return;
+    }
     // 前端校验：必须选择角色
     if (addForm.role === '' || addForm.role === null || addForm.role === undefined) {
       alert('请选择角色');
       return;
     }
-    const res = await addCount({ user_name: addForm.user_name, password: addForm.password, role: addForm.role });
+    const res = await addCount({
+      user_id: String(addForm.user_id).trim(),
+      user_name: String(addForm.user_name).trim(),
+      password: String(addForm.password),
+      role: Number(addForm.role)
+    });
     if (res.code === 200) {
       triggerSuccessToast('添加成功');
       addModalVisible.value = false;
@@ -1320,7 +1360,7 @@ const openChangePwd = (user) => {
 const viewModalVisible = ref(false);
 const viewUser = ref(null);
 const openViewUser = (user) => {
-  viewUser.value = user;
+  viewUser.value = normalizeUserPassword(user);
   viewModalVisible.value = true;
 };
 
