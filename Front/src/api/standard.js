@@ -20,9 +20,11 @@ const normalizeErrorItem = (item) => {
   if (!item || typeof item !== 'object') return item
   const error_id = item.error_id ?? item.errorId ?? item.id
   const standard_no = item.standard_no ?? item.standardNo ?? item.stand_no ?? item.standNo
+  const standard_name = item.standard_name ?? item.standardName
+  const error_info = item.error_info ?? item.errorInfo ?? item.eorro_info ?? item.eorroInfo
   const error_desc = item.error_desc ?? item.errorDesc ?? item.desc ?? item.description
   const error_status = item.error_status ?? item.errorStatus ?? item.status
-  return { ...item, error_id, standard_no, error_desc, error_status }
+  return { ...item, error_id, standard_no, standard_name, error_info, error_desc, error_status }
 }
 
 /**
@@ -118,37 +120,56 @@ export const getErrorMessages = () => {
     return { code: 200, message: res?.message || '', data: pickList(res).map(normalizeErrorItem) }
   }
 
-  // 先按代理配置走 /get_error_messages，再兼容旧 /error
+  // 以 ErrorController 为准：GET /error/get_error_messages
+  return request.get('/error/get_error_messages').then((res) => normalizeRes(res)).catch((err) => {
+    const handled = normalizeError(err)
+    if (handled) return { ...handled, data: [] }
+    return Promise.reject(err)
+  })
+}
+
+/**
+ * 新增报错信息到后端（ErrorController）
+ * 接口: POST /error/add
+ * 请求 body 示例: { standard_no: string, standard_name: string, error_info: string }
+ */
+export const sendErrorMessage = (payload) => {
+  const body = {
+    standard_no: payload?.standard_no ?? payload?.standardNo,
+    standard_name: payload?.standard_name ?? payload?.standardName,
+    // 兼容旧字段 error_desc，以及用户口误 eorro_info
+    error_info: payload?.error_info ?? payload?.eorro_info ?? payload?.error_desc
+  }
+
+  return request.post('/error/add', body).then((res) => normalize(res, '发送成功')).catch((err) => {
+    const handled = normalizeError(err)
+    if (handled) return handled
+    return Promise.reject(err)
+  })
+}
+
+/**
+ * 数据输入员/处理人：提交（将状态从 0 -> 1）
+ * 接口: POST /error/submit/{errorId}
+ */
+export const submitError = (errorId) => {
   return request
-    .get('/get_error_messages/get_error_messages')
-    .then((res) => normalizeRes(res))
-    .catch(async (err) => {
+    .post(`/error/submit/${errorId}`)
+    .then((res) => normalize(res, '提交成功'))
+    .catch((err) => {
       const handled = normalizeError(err)
-      // 404/4xx 时尝试旧路径
-      if (handled && handled.code && handled.code !== 200) {
-        try {
-          const res2 = await request.get('/error/get_error_messages')
-          return normalizeRes(res2)
-        } catch (err2) {
-          const handled2 = normalizeError(err2)
-          if (handled2) return { ...handled2, data: [] }
-          return { ...handled, data: [] }
-        }
-      }
-      if (handled) return { ...handled, data: [] }
+      if (handled) return handled
       return Promise.reject(err)
     })
 }
 
 /**
- * 发送报错信息到后端
- * 接口: POST /send_error_message/send_error_message
- * 请求 body 示例: { standard_no: string, error_desc: string }
+ * 删除报错记录
+ * 接口: DELETE /error/delete/{errorId}
  */
-export const sendErrorMessage = (payload) => {
-  return request
-    .post('/send_error_message/send_error_message', payload)
-    .then((res) => normalize(res, '发送成功'))
+export const deleteError = (errorId) => {
+  return request({ url: `/error/delete/${errorId}`, method: 'delete' })
+    .then((res) => normalize(res, '删除成功'))
     .catch((err) => {
       const handled = normalizeError(err)
       if (handled) return handled
