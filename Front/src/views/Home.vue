@@ -1067,6 +1067,9 @@ const handleFileChange = (event) => {
   if (file) {
     selectedFile.value = file;
   }
+  // 关键：清空 input 的 value，确保再次选择同名文件也能触发 change
+  // （例如：删除旧文件后重新上传同一个 Excel）
+  if (event?.target) event.target.value = '';
 };
 
 const handleDrop = (event) => {
@@ -1128,6 +1131,8 @@ const submitStandard = async () => {
       if (res.code === 200) {
         triggerSuccessToast('上传成功');
         standardModalVisible.value = false;
+        selectedFile.value = null;
+        if (fileInput.value) fileInput.value.value = '';
         await handleSearch(); // 刷新列表
       } else {
         alert('上传失败：' + (res.message || '未知错误'));
