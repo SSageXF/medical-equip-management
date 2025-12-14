@@ -790,12 +790,21 @@ const normalizeUserPassword = (user) => {
   if (!user || typeof user !== 'object') return user;
   const password =
     user.password ??
+    user.Password ??
     user.user_password ??
     user.userPassword ??
+    user.user_pass ??
+    user.userPass ??
     user.user_pwd ??
     user.userPwd ??
+    user.user_pw ??
+    user.userPw ??
     user.pwd ??
+    user.Pwd ??
     user.passwd ??
+    user.passWord ??
+    user.initial_password ??
+    user.init_password ??
     user.PASSWORD;
   return { ...user, password };
 };
@@ -1201,7 +1210,7 @@ const submitStandard = async () => {
     if (res.code === 200) {
       triggerSuccessToast('修改保存成功');
       standardModalVisible.value = false;
-      await handleSearch();
+      // 避免保存后自动触发一次搜索，必要时由用户手动刷新
     } else {
       alert('修改失败：' + (res.message || '未知错误'));
     }
