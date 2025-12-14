@@ -481,7 +481,7 @@
                 <tr><th>标准编号</th><th>问题描述</th><th>状态</th><th>操作</th></tr>
               </thead>
               <tbody>
-                <tr v-for="m in errorList" :key="m.id">
+                <tr v-for="m in errorList" :key="m.error_id ?? m.id">
                   <td>{{ m.standard_no }}</td>
                   <td>
                     <button class="btn view-btn" @click="openErrorDesc(m)">查看描述</button>
@@ -769,16 +769,18 @@ import { useRouter } from 'vue-router';
 import LuckyExcel from 'luckyexcel';
 import '../styles/home.css'; // Import styles here
 import { updatePasswordApi } from '@/api/auth';
-import { searchStandards, changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, exportExcel, uploadExcel, deleteFile } from '@/api/standard';
+import { searchStandards, changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, sendDataFixComplete, exportExcel, uploadExcel, deleteFile } from '@/api/standard';
 import { transformLuckyToExcel } from '@/utils/excelHelper';
 import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/api/admin';
 import ReportCenter from './ReportCenter.vue'; 
 import { addEquipmentUsage } from '@/api/equipment'
 import WordExport from '../components/WordExport.vue';
+import { ElMessage } from 'element-plus'
 
 // 添加设备使用相关状态
 const equipmentModalVisible = ref(false)
 const currentEquipmentRecord = ref(null)
+const isSavingEquipment = ref(false) // 新增：控制保存按钮的禁用状态
 
 const equipmentForm = reactive({ 
   fileId: null, 
@@ -818,32 +820,35 @@ const saveEquipmentUsage = async () => {
   }
 
   try {
-     console.log('发送API请求:', {
-          fileId: equipmentForm.fileId,
-          projectNo: equipmentForm.projectNo,
-          useEquipment: equipmentForm.useEquipment
-        })
-    const response = await addEquipmentUsage({
-      fileId: equipmentForm.fileId,
-      projectNo: equipmentForm.projectNo,
-      useEquipment: equipmentForm.useEquipment
-    })
-        console.log('API响应:', response)
-
-    if (response.code === 200) {
-      ElMessage.success('设备使用信息保存成功')
-      closeEquipmentModal()
-      // 刷新数据或更新当前记录
-      if (currentEquipmentRecord.value) {
-        currentEquipmentRecord.value.useEquipment = equipmentForm.useEquipment
+      isSavingEquipment.value = true // 设置保存状态为true
+      console.log('发送API请求:', {
+        fileId: equipmentForm.fileId,
+        projectNo: equipmentForm.projectNo,
+        useEquipment: equipmentForm.useEquipment
+      })
+      const response = await addEquipmentUsage({
+        fileId: equipmentForm.fileId,
+        projectNo: equipmentForm.projectNo,
+        useEquipment: equipmentForm.useEquipment
+      })
+      console.log('API响应:', response)
+  
+      if (response.code === 200) {
+        ElMessage.success('设备使用信息保存成功')
+        closeEquipmentModal()
+        // 刷新数据或更新当前记录
+        if (currentEquipmentRecord.value) {
+          currentEquipmentRecord.value.useEquipment = equipmentForm.useEquipment
+        }
+      } else {
+        ElMessage.error(response.message || '保存失败')
       }
-    } else {
-      ElMessage.error(response.message || '保存失败')
+    } catch (error) {
+      ElMessage.error('保存失败，请重试')
+      console.error('保存设备使用信息失败:', error)
+    } finally {
+      isSavingEquipment.value = false // 无论成功失败，都将保存状态设置为false
     }
-  } catch (error) {
-    ElMessage.error('保存失败，请重试')
-    console.error('保存设备使用信息失败:', error)
-  }
 }
 
 // 1. 路由与基础状态
@@ -1311,12 +1316,30 @@ const submitProcessError = async () => {
     alert('请填写反馈说明');
     return;
   }
-  // 模拟处理逻辑，因为没有提供具体的处理接口
-  // 实际项目中应调用类似 /process_error_message 的接口
-  triggerSuccessToast(`报错【${processForm.standard_no}】已处理`);
-  processModalVisible.value = false;
-  // 刷新列表
-  await loadErrorMessages();
+  const item = currentErrorItem.value;
+  const errorId = item?.error_id ?? item?.errorId ?? item?.id;
+  if (errorId == null || errorId === '') {
+    alert('缺少 error_id，无法提交处理结果');
+    return;
+  }
+  // 映射成后端可识别的状态
+  const error_status = processForm.result === '驳回报错' ? '已驳回' : '已处理';
+  try {
+    const res = await sendDataFixComplete({
+      error_id: errorId,
+      error_status,
+      standard_no: processForm.standard_no
+    });
+    if (res.code === 200) {
+      triggerSuccessToast(`报错【${processForm.standard_no}】已提交处理结果`);
+      processModalVisible.value = false;
+      await loadErrorMessages();
+    } else {
+      alert('提交失败：' + (res.message || '未知错误'));
+    }
+  } catch (e) {
+    alert('网络错误，提交失败');
+  }
 };
 
 // ---- 管理员账户管理（system 页面） ----
@@ -1619,9 +1642,14 @@ const openSendModal = async (msg) => {
   // Load Excel for preview
   sendLoading.value = true;
   try {
-    // Assuming msg has id (fileId)
-    console.log('Fetching excel for id:', msg.id);
-    const blob = await exportExcel(msg.id);
+    // 兼容后端返回字段：优先 fileId，其次 id
+    const fileId = msg.fileId ?? msg.id;
+    if (fileId == null || fileId === '') {
+      alert('无法获取文件ID(fileId)，无法加载标准文件预览');
+      return;
+    }
+    console.log('Fetching excel for fileId:', fileId);
+    const blob = await exportExcel(fileId);
     if (blob) {
       // 使用 LuckyExcel 解析 Blob
       LuckyExcel.transformExcelToLucky(blob, function(exportJson, luckysheetfile){
