@@ -730,7 +730,7 @@ import ReportCenter from './ReportCenter.vue';
 import { addEquipmentUsage } from '@/api/equipment'
 import WordExport from '../components/WordExport.vue';
 import GetStandardNoList from '../components/GetStandardNoList.vue'
-
+import { ElMessage } from 'element-plus';
 const standardNoListRef = ref(null);
 const refreshStandardList = async () => {
   try {
@@ -814,10 +814,8 @@ const saveEquipmentUsage = async () => {
     
     if (isSuccess) {
       console.log('保存成功，显示提示信息')
-      // 使用setTimeout确保提示信息能被正确渲染
-      setTimeout(() => {
-        ElMessage.success('设备使用信息保存成功')
-      }, 0)
+      // 先显示成功提示，再进行后续操作
+           ElMessage.success('设备使用信息保存成功')
       
       console.log('关闭设备使用模态框')
       closeEquipmentModal()
