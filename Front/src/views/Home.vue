@@ -1455,6 +1455,14 @@ const handleUpdatePassword = async () => {
     errorMsg.value = '';
     successMsg.value = '';
 
+    // 获取用户ID（从userInfo中获取，优先使用user_id，如果没有则使用user_name）
+    const userId = userInfo.value.user_id || userInfo.value.user_name;
+    if (!userId) {
+      errorMsg.value = '未获取到用户信息，请重新登录';
+      isLoading.value = false;
+      return;
+    }
+
     // 前端预校验：两次密码是否一致
     if (passwordForm.New_password !== confirmPassword.value) {
       confirmError.value = '两次输入的新密码不一致';
@@ -1462,8 +1470,12 @@ const handleUpdatePassword = async () => {
       return;
     }
 
-    // 调用后端修改密码接口
-    const response = await updatePasswordApi(passwordForm);
+    // 调用后端修改密码接口（参数名需要与后端一致：user_id, old_password, new_password）
+    const response = await updatePasswordApi({
+      user_id: userId,
+      old_password: passwordForm.Old_password,
+      new_password: passwordForm.New_password
+    });
     if (response.code === 200) {
       successMsg.value = '密码修改成功！3秒后返回首页';
       // 清空表单
