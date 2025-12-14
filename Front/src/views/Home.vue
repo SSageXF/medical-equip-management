@@ -775,10 +775,12 @@ import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/a
 import ReportCenter from './ReportCenter.vue'; 
 import { addEquipmentUsage } from '@/api/equipment'
 import WordExport from '../components/WordExport.vue';
+import { ElMessage } from 'element-plus'
 
 // 添加设备使用相关状态
 const equipmentModalVisible = ref(false)
 const currentEquipmentRecord = ref(null)
+const isSavingEquipment = ref(false) // 新增：控制保存按钮的禁用状态
 
 const equipmentForm = reactive({ 
   fileId: null, 
@@ -818,32 +820,35 @@ const saveEquipmentUsage = async () => {
   }
 
   try {
-     console.log('发送API请求:', {
-          fileId: equipmentForm.fileId,
-          projectNo: equipmentForm.projectNo,
-          useEquipment: equipmentForm.useEquipment
-        })
-    const response = await addEquipmentUsage({
-      fileId: equipmentForm.fileId,
-      projectNo: equipmentForm.projectNo,
-      useEquipment: equipmentForm.useEquipment
-    })
-        console.log('API响应:', response)
-
-    if (response.code === 200) {
-      ElMessage.success('设备使用信息保存成功')
-      closeEquipmentModal()
-      // 刷新数据或更新当前记录
-      if (currentEquipmentRecord.value) {
-        currentEquipmentRecord.value.useEquipment = equipmentForm.useEquipment
+      isSavingEquipment.value = true // 设置保存状态为true
+      console.log('发送API请求:', {
+        fileId: equipmentForm.fileId,
+        projectNo: equipmentForm.projectNo,
+        useEquipment: equipmentForm.useEquipment
+      })
+      const response = await addEquipmentUsage({
+        fileId: equipmentForm.fileId,
+        projectNo: equipmentForm.projectNo,
+        useEquipment: equipmentForm.useEquipment
+      })
+      console.log('API响应:', response)
+  
+      if (response.code === 200) {
+        ElMessage.success('设备使用信息保存成功')
+        closeEquipmentModal()
+        // 刷新数据或更新当前记录
+        if (currentEquipmentRecord.value) {
+          currentEquipmentRecord.value.useEquipment = equipmentForm.useEquipment
+        }
+      } else {
+        ElMessage.error(response.message || '保存失败')
       }
-    } else {
-      ElMessage.error(response.message || '保存失败')
+    } catch (error) {
+      ElMessage.error('保存失败，请重试')
+      console.error('保存设备使用信息失败:', error)
+    } finally {
+      isSavingEquipment.value = false // 无论成功失败，都将保存状态设置为false
     }
-  } catch (error) {
-    ElMessage.error('保存失败，请重试')
-    console.error('保存设备使用信息失败:', error)
-  }
 }
 
 // 1. 路由与基础状态
