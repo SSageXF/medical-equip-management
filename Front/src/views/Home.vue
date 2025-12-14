@@ -107,54 +107,20 @@
         <!-- 标准数据库区域 -->
         <div v-if="currentView === 'standard' && userInfo.role !== 1" class="content-standard">
           <h2 class="page-title">标准数据库管理</h2>
-          
-          <!-- 检索功能区 -->
+
           <div class="search-bar">
             <input
               type="text"
-              v-model="searchForm.standard_no"
+              v-model="standardSearchKeyword"
               class="search-input"
               placeholder="输入标准编号(必须含年代号或关键词搜索...)"
-              required
+              @keyup.enter="handleStandardSearch"
             >
-            <button class="btn primary search-btn" @click="handleSearch" :disabled="isSearching">
-              <span v-if="isSearching">搜索中...</span>
+            <button class="btn primary search-btn" @click="handleStandardSearch" :disabled="standardSearchLoading">
+              <span v-if="standardSearchLoading">搜索中...</span>
               <span v-else>搜索</span>
             </button>
             <button v-if="userInfo.role === 2" class="btn primary new-standard" @click="openNewStandard">新增标准</button>
-            <!-- 报错处理入口已移到系统管理页（仅管理员可见） -->
-          </div>
-          
-          <!-- 结果列表 -->
-          <div class="result-table-container" v-if="searchResult.length > 0 || hasSearched">
-            <table class="result-table">
-              <thead>
-                <tr>
-            <th>标准编号</th>
-            <th>标准名称</th>
-            <th>录入时间</th>
-            <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="item in searchResult" :key="item.id || item.standard_no">
-                  <td>{{ item.standard_no }}</td>
-                  <td>{{ item.standard_name || '-' }}</td>
-                  <td>{{ item.input_time || '-' }}</td>
-                  <td>
-                    <button v-if="userInfo.role === 2" class="btn edit" @click="handleEdit(item.id || item.standard_no)">编辑</button>
-                    <button class="btn view-btn" @click="handleViewDetail(item.standard_no || item.id)">详情</button>
-                     <!-- 新增：更改使用设备按钮 -->
-                     <button v-if="[5].includes(userInfo.role)" class="btn equipment-btn" @click="openEquipmentModal(item)">更改使用设备</button>
-                    <button v-if="userInfo.role === 1" class="btn delete" @click="doDeleteStandard(item)">删除</button>
-                    <button v-if="[3,4,5,6].includes(userInfo.role)" class="btn danger" @click="openSendModal(item)">报错</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <p class="no-result" v-if="searchResult.length === 0">
-              未找到相关标准，请更换关键词重试
-            </p>
           </div>
           <!-- 新增：使用设备模态框 -->
           <div v-if="equipmentModalVisible" class="modal-overlay">
@@ -255,6 +221,14 @@
               </div>
             </div>
           </div>
+          <GetStandardNoList
+            ref="standardNoListRef"
+            :user-info="userInfo"
+            @view-detail="handleViewDetail"
+            @edit="handleEdit"
+            @equipment="openEquipmentModal"
+            @report="openSendModal"
+          />
         </div>
                         <!-- 其他功能区域（首页/修改密码等） -->
                         <div v-if="currentView === 'home'" class="content-home">
@@ -487,12 +461,15 @@
                     <button class="btn view-btn" @click="openErrorDesc(m)">查看描述</button>
                   </td>
                   <td>
-                    <span class="status-badge" :class="m.error_status === '已处理' ? 'published' : 'pending'">{{ m.error_status }}</span>
+                    <span
+                      class="status-badge"
+                      :class="Number(m.error_status ?? m.status) === 1 ? 'published' : 'pending'"
+                    >{{ Number(m.error_status ?? m.status) === 1 ? '已处理' : '未处理' }}</span>
                   </td>
                   <td>
-                    <div v-if="m.error_status !== '已处理'" style="display:flex; gap:8px;">
-                      <button class="btn primary" @click="handleProcessError(m, '确认错误并修改')">确认并修改</button>
-                      <button class="btn warning" @click="handleProcessError(m, '驳回报错')">驳回</button>
+                    <div style="display:flex; gap:8px;">
+                      <button v-if="Number(m.error_status ?? m.status) !== 1" class="btn primary" @click="confirmModifyError(m)">确认修改</button>
+                      <button class="btn danger" @click="confirmDeleteError(m)">删除</button>
                     </div>
                   </td>
                 </tr>
@@ -659,11 +636,16 @@
                 <label class="form-label">标准编号</label>
                 <input v-model="sendForm.standard_no" class="form-input" readonly disabled />
               </div>
+
+              <div class="form-group">
+                <label class="form-label">标准名称</label>
+                <input v-model="sendForm.standard_name" class="form-input" readonly disabled />
+              </div>
               
               <div class="form-group" style="flex: 1; display: flex; flex-direction: column;">
-                <label class="form-label">报错描述</label>
+                <label class="form-label">问题描述</label>
                 <textarea 
-                  v-model="sendForm.error_desc" 
+                  v-model="sendForm.error_info" 
                   class="form-input" 
                   style="flex: 1; resize: none; padding: 12px; line-height: 1.5;" 
                   placeholder="请详细描述错误位置及正确内容..."
@@ -675,34 +657,6 @@
                 <button class="btn theme-submit" @click="confirmSendError">提交报错</button>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 报错处理结果填写模态（数据输入员） -->
-      <div v-if="processModalVisible" class="modal-overlay">
-        <div class="modal-window modal-medium add-user-modal">
-          <div class="modal-header">
-            <h3>处理报错反馈</h3>
-            <button class="close-btn" @click="processModalVisible=false">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-          </div>
-          <div class="modal-body">
-            <div class="form-group">
-              <label class="form-label">处理结果</label>
-              <select v-model="processForm.result" class="form-input">
-                <option value="确认错误并修改">确认错误并修改</option>
-                <option value="驳回报错">驳回报错</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">反馈说明</label>
-              <textarea v-model="processForm.feedback" rows="4" class="form-input" placeholder="请输入处理说明..."></textarea>
-            </div>
-          </div>
-          <div class="modal-footer modal-footer-centered">
-            <button class="btn theme-submit" @click="submitProcessError">确认处理</button>
           </div>
         </div>
       </div>
@@ -723,7 +677,7 @@
             </div>
             <div class="form-group">
               <label class="form-label">问题描述</label>
-              <textarea :value="currentErrorDesc.error_desc" rows="6" class="form-input" disabled readonly style="resize: none;"></textarea>
+              <textarea :value="currentErrorDesc.error_info" rows="6" class="form-input" disabled readonly style="resize: none;"></textarea>
             </div>
           </div>
           <div class="modal-footer">
@@ -769,14 +723,33 @@ import { useRouter } from 'vue-router';
 import LuckyExcel from 'luckyexcel';
 import '../styles/home.css'; // Import styles here
 import { updatePasswordApi } from '@/api/auth';
-import { searchStandards, changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, sendDataFixComplete, exportExcel, uploadExcel, deleteFile } from '@/api/standard';
+import { changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, submitError, deleteError, exportExcel, uploadExcel, deleteFile } from '@/api/standard';
 import { transformLuckyToExcel } from '@/utils/excelHelper';
 import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/api/admin';
 import ReportCenter from './ReportCenter.vue'; 
 import { addEquipmentUsage } from '@/api/equipment'
 import WordExport from '../components/WordExport.vue';
-import { ElMessage } from 'element-plus'
+import GetStandardNoList from '../components/GetStandardNoList.vue'
 
+const standardNoListRef = ref(null);
+const refreshStandardList = async () => {
+  try {
+    await standardNoListRef.value?.fetchStandardNoList?.();
+  } catch (e) {
+    // ignore
+  }
+};
+
+const standardSearchKeyword = ref('');
+const standardSearchLoading = ref(false);
+const handleStandardSearch = async () => {
+  standardSearchLoading.value = true;
+  try {
+    await standardNoListRef.value?.fetchStandardNoList?.(standardSearchKeyword.value);
+  } finally {
+    standardSearchLoading.value = false;
+  }
+};
 // 添加设备使用相关状态
 const equipmentModalVisible = ref(false)
 const currentEquipmentRecord = ref(null)
@@ -914,13 +887,7 @@ const toggleSidebar = () => {
   }
 };
 
-// 2. 检索功能相关状态与方法
-const searchForm = reactive({
-  standard_no: '' // 与后端接口参数名一致（搜索关键词）
-});
-const searchResult = ref([]); // 存储搜索结果
-const isSearching = ref(false); // 搜索加载状态
-const hasSearched = ref(false); // 标记是否执行过搜索
+// 2. 标准列表（分页组件内加载）
 const errorList = ref([]); // 报错信息列表
 // 详情模态状态
 const detailModalVisible = ref(false);
@@ -1003,44 +970,12 @@ const triggerSuccessToast = (msg = '删除成功') => {
   }, 3000);
 };
 
-// 处理标准库检索（对接后端接口：/standard/search）
-const handleSearch = async () => {
-  try {
-    isSearching.value = true; // 开始加载
-    hasSearched.value = true;
-    // 使用 api 模块的搜索方法（内部会根据 mock 开关返回模拟或真实数据）
-    const response = await searchStandards(searchForm.standard_no);
-    if (response.code === 200) {
-      searchResult.value = Array.isArray(response.data) ? response.data : (response.data ? [response.data] : []);
-    } else {
-      searchResult.value = [];
-      alert('搜索失败：' + (response.message || '未知错误'));
-    }
-  } catch (error) {
-    searchResult.value = [];
-    alert('网络错误，请稍后重试');
-  } finally {
-    isSearching.value = false; // 结束加载
-  }
-};
-
-// 页面初始化时加载默认列表（空关键字会触发 API 返回默认数据）
-onMounted(async () => {
-  try {
-    isSearching.value = true;
-    hasSearched.value = true;
-    const res = await searchStandards('');
-    if (res.code === 200) {
-      searchResult.value = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
-    }
-  } finally {
-    isSearching.value = false;
-  }
-});
 // 3. 详情、编辑功能（预留）
-const handleViewDetail = async (key) => {
-  // 兼容从列表传入 standard_no 或 fileId/id
-  const item = searchResult.value.find(x => x.standard_no === key || x.id === key || x.fileId === key);
+const handleViewDetail = async (keyOrItem) => {
+  // 兼容：分页组件直接传 item；旧逻辑传 standard_no/fileId/id
+  const item = (keyOrItem && typeof keyOrItem === 'object')
+    ? keyOrItem
+    : null;
   if (!item) {
     alert('未找到标准信息');
     return;
@@ -1118,9 +1053,11 @@ const openNewStandard = () => {
 
 const currentStandardId = ref(null); // 保存当前编辑的标准ID (fileId)
 
-const handleEdit = async (id) => {
-  // find item by id or standard_no
-  const item = searchResult.value.find(x => x.id === id || x.standard_no === id);
+const handleEdit = async (item) => {
+  if (!item || typeof item !== 'object') {
+    alert('未找到要编辑的标准');
+    return;
+  }
   if (!item) {
     alert('未找到要编辑的标准');
     return;
@@ -1208,13 +1145,7 @@ const handleDrop = (event) => {
 
 const downloadCurrentExcel = async () => {
   try {
-    // 查找当前编辑项的 ID
-    const item = searchResult.value.find(x => x.standard_no === standardForm.standard_no);
-    if (!item) {
-      alert('无法找到文件信息');
-      return;
-    }
-    const fileId = item.fileId ?? item.id;
+    const fileId = currentStandardId.value;
     if (fileId == null || fileId === '') {
       alert('无法获取文件ID(fileId)，下载失败');
       return;
@@ -1258,7 +1189,7 @@ const submitStandard = async () => {
         standardModalVisible.value = false;
         selectedFile.value = null;
         if (fileInput.value) fileInput.value.value = '';
-        await handleSearch(); // 刷新列表
+        await refreshStandardList(); // 刷新分页列表
       } else {
         alert('上传失败：' + (res.message || '未知错误'));
       }
@@ -1333,28 +1264,17 @@ const openErrorManagement = async () => {
   await loadErrorMessages();
 };
 
-const submitProcessError = async () => {
-  if (!processForm.feedback.trim()) {
-    alert('请填写反馈说明');
-    return;
-  }
-  const item = currentErrorItem.value;
+// 根据 ErrorController：处理后 status 从 0 -> 1
+const confirmModifyError = async (item) => {
   const errorId = item?.error_id ?? item?.errorId ?? item?.id;
   if (errorId == null || errorId === '') {
-    alert('缺少 error_id，无法提交处理结果');
+    alert('缺少 error_id，无法确认修改');
     return;
   }
-  // 映射成后端可识别的状态
-  const error_status = processForm.result === '驳回报错' ? '已驳回' : '已处理';
   try {
-    const res = await sendDataFixComplete({
-      error_id: errorId,
-      error_status,
-      standard_no: processForm.standard_no
-    });
+    const res = await submitError(errorId);
     if (res.code === 200) {
-      triggerSuccessToast(`报错【${processForm.standard_no}】已提交处理结果`);
-      processModalVisible.value = false;
+      triggerSuccessToast(`报错【${item?.standard_no || ''}】已处理`);
       await loadErrorMessages();
     } else {
       alert('提交失败：' + (res.message || '未知错误'));
@@ -1362,6 +1282,27 @@ const submitProcessError = async () => {
   } catch (e) {
     alert('网络错误，提交失败');
   }
+};
+
+const confirmDeleteError = async (item) => {
+  const errorId = item?.error_id ?? item?.errorId ?? item?.id;
+  if (errorId == null || errorId === '') {
+    alert('缺少 error_id，无法删除');
+    return;
+  }
+  showConfirm(async () => {
+    try {
+      const res = await deleteError(errorId);
+      if (res.code === 200) {
+        triggerSuccessToast('删除成功');
+        await loadErrorMessages();
+      } else {
+        alert('删除失败：' + (res.message || '未知错误'));
+      }
+    } catch (e) {
+      alert('网络错误，删除失败');
+    }
+  });
 };
 
 // ---- 管理员账户管理（system 页面） ----
@@ -1624,7 +1565,7 @@ const doDeleteStandard = (item) => {
       const res = await deleteStandard({ standard_no: item.standard_no });
       if (res.code === 200) {
         triggerSuccessToast();
-        await handleSearch();
+        await refreshStandardList();
       } else {
         alert('删除失败：' + (res.message || '未知错误'));
       }
@@ -1636,7 +1577,11 @@ const doDeleteStandard = (item) => {
 
 const doSendError = async (msg) => {
   try {
-    const res = await sendErrorMessage({ standard_no: msg.standard_no, error_desc: msg.error_desc || '人工发送' });
+    const res = await sendErrorMessage({
+      standard_no: msg.standard_no,
+      standard_name: msg.standard_name,
+      error_info: msg.error_info || msg.error_desc || '人工发送'
+    });
     if (res.code === 200) {
       triggerSuccessToast('发送成功');
     } else {
@@ -1648,7 +1593,7 @@ const doSendError = async (msg) => {
 };
 
 const sendModalVisible = ref(false);
-const sendForm = reactive({ standard_no: '', error_desc: '' });
+const sendForm = reactive({ standard_no: '', standard_name: '', error_info: '' });
 const sendLoading = ref(false);
 
 const openSendModal = async (msg) => {
@@ -1658,7 +1603,8 @@ const openSendModal = async (msg) => {
     return;
   }
   sendForm.standard_no = msg.standard_no || '';
-  sendForm.error_desc = ''; // Reset description for new report
+  sendForm.standard_name = msg.standard_name || msg.standardName || '';
+  sendForm.error_info = ''; // Reset description for new report
   sendModalVisible.value = true;
   
   // Load Excel for preview
@@ -1717,12 +1663,24 @@ const openSendModal = async (msg) => {
 };
 
 const confirmSendError = async () => {
-  if (!sendForm.error_desc.trim()) {
-    alert('请填写报错描述');
+  if (!sendForm.standard_no.trim()) {
+    alert('缺少标准编号');
+    return;
+  }
+  if (!sendForm.standard_name.trim()) {
+    alert('缺少标准名称');
+    return;
+  }
+  if (!sendForm.error_info.trim()) {
+    alert('请填写问题描述');
     return;
   }
   try {
-    const res = await sendErrorMessage({ standard_no: sendForm.standard_no, error_desc: sendForm.error_desc });
+    const res = await sendErrorMessage({
+      standard_no: sendForm.standard_no,
+      standard_name: sendForm.standard_name,
+      error_info: sendForm.error_info
+    });
     if (res.code === 200) {
       triggerSuccessToast('报错已提交');
       sendModalVisible.value = false;
@@ -1732,19 +1690,6 @@ const confirmSendError = async () => {
   } catch (e) {
     alert('网络错误，提交失败');
   }
-};
-
-// 数据输入员处理报错
-const processModalVisible = ref(false);
-const processForm = reactive({ standard_no: '', result: '确认错误并修改', feedback: '' });
-const currentErrorItem = ref(null);
-
-const handleProcessError = (item, actionType) => {
-  currentErrorItem.value = item;
-  processForm.standard_no = item.standard_no;
-  processForm.result = actionType || '确认错误并修改';
-  processForm.feedback = '';
-  processModalVisible.value = true;
 };
 
 const viewErrorDescVisible = ref(false);
