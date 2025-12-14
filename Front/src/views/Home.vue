@@ -144,6 +144,8 @@
                   <td>
                     <button v-if="userInfo.role === 2" class="btn edit" @click="handleEdit(item.id || item.standard_no)">编辑</button>
                     <button class="btn view-btn" @click="handleViewDetail(item.standard_no || item.id)">详情</button>
+                     <!-- 新增：更改使用设备按钮 -->
+                     <button v-if="[2].includes(userInfo.role)" class="btn equipment-btn" @click="openEquipmentModal(item)">更改使用设备</button>
                     <button v-if="userInfo.role === 1" class="btn delete" @click="doDeleteStandard(item)">删除</button>
                     <button v-if="[3,4,5,6].includes(userInfo.role)" class="btn danger" @click="openSendModal(item)">报错</button>
                   </td>
@@ -153,6 +155,33 @@
             <p class="no-result" v-if="searchResult.length === 0">
               未找到相关标准，请更换关键词重试
             </p>
+          </div>
+          <!-- 新增：使用设备模态框 -->
+          <div v-if="equipmentModalVisible" class="modal-overlay">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h3>更改使用设备</h3>
+                <button class="close-btn" @click="closeEquipmentModal">×</button>
+              </div>
+              <div class="modal-body">
+                <div class="form-group">
+                  <label>文件ID:</label>
+                  <input type="text" v-model="equipmentForm.fileId" readonly class="form-input">
+                </div>
+                <div class="form-group">
+                  <label>检验项目编号:</label>
+                  <input type="text" v-model="equipmentForm.projectNo" placeholder="请输入检验项目编号" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label>使用设备描述:</label>
+                  <textarea v-model="equipmentForm.useEquipment" placeholder="请输入使用设备描述，如：电子血压计、血糖仪" class="form-textarea" rows="3"></textarea>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button class="btn secondary" @click="closeEquipmentModal">取消</button>
+                <button class="btn primary" @click="saveEquipmentUsage" :disabled="isSavingEquipment">保存</button>
+              </div>
+            </div>
           </div>
             <!-- 新增/修改标准模态 -->
             <div v-if="standardModalVisible" class="modal-overlay">
@@ -227,8 +256,6 @@
             </div>
           </div>
         </div>
-
-
                         <!-- 其他功能区域（首页/修改密码等） -->
                         <div v-if="currentView === 'home'" class="content-home">
                           <div class="home-white-container">
@@ -251,16 +278,6 @@
                                 </div>
                               </div>
                               
-                              <!-- <div class="feature-card" @click="currentView = 'product'">
-                                <div class="feature-icon">
-                                  <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
-                                    <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" fill="#0b57d0"/>
-                                  </svg>
-                                </div>
-                                <div class="feature-content">
-                                  <h3>产品技术要求</h3>
-                                </div>
-                              </div> -->
                                  <div v-if="userInfo.role !== 1" class="feature-card" @click="currentView = 'wordExport'">
                                               <div class="feature-icon">
                                                  <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
@@ -320,25 +337,6 @@
                             </div>
                           </div>
                         </div>
-
-
-        <!-- 其他功能区域（首页/修改密码等） -->
-        <div v-if="currentView === 'home'" class="content-home">
-          <div class="welcome-card">
-            <h3>欢迎回来，{{ userInfo.user_name }}！</h3>
-            <p class="welcome-desc">
-              您可通过左侧导航使用标准库检索、详情查看等功能，或进入个人中心修改密码。
-            </p>
-            <div class="quick-entry">
-              <button class="entry-btn" @click="currentView = 'standard'">
-                标准库检索
-              </button>
-              <button class="entry-btn" @click="currentView = 'changePassword'">
-                修改密码
-              </button>
-            </div>
-          </div>
-        </div>
 
         <div v-if="currentView === 'changePassword'" class="content-change-password">
           <div class="change-password-card">
@@ -775,8 +773,78 @@ import { searchStandards, changeStandard, deleteStandard, getErrorMessages, send
 import { transformLuckyToExcel } from '@/utils/excelHelper';
 import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/api/admin';
 import ReportCenter from './ReportCenter.vue'; 
-
+import { addEquipmentUsage } from '@/api/equipment'
 import WordExport from '../components/WordExport.vue';
+
+// 添加设备使用相关状态
+const equipmentModalVisible = ref(false)
+const currentEquipmentRecord = ref(null)
+
+const equipmentForm = reactive({ 
+  fileId: null, 
+  projectNo: '', 
+  useEquipment: '' 
+})
+
+// 打开设备使用模态框
+const openEquipmentModal = (record) => {
+  currentEquipmentRecord.value = record
+  equipmentForm.fileId = record.id || record.fileId
+  equipmentForm.projectNo = record.projectNo || ''
+  equipmentForm.useEquipment = record.useEquipment || ''
+  equipmentModalVisible.value = true
+}
+
+// 关闭设备使用模态框
+const closeEquipmentModal = () => {
+  equipmentModalVisible.value = false
+  resetEquipmentForm()
+}
+
+// 重置设备表单
+const resetEquipmentForm = () => {
+  equipmentForm.fileId = null
+  equipmentForm.projectNo = ''
+  equipmentForm.useEquipment = ''
+  currentEquipmentRecord.value = null
+}
+
+// 保存设备使用信息
+const saveEquipmentUsage = async () => {
+   console.log('开始保存设备使用信息', equipmentForm)
+  if (!equipmentForm.fileId || !equipmentForm.projectNo || !equipmentForm.useEquipment) {
+    ElMessage.error('请填写完整的设备使用信息')
+    return
+  }
+
+  try {
+     console.log('发送API请求:', {
+          fileId: equipmentForm.fileId,
+          projectNo: equipmentForm.projectNo,
+          useEquipment: equipmentForm.useEquipment
+        })
+    const response = await addEquipmentUsage({
+      fileId: equipmentForm.fileId,
+      projectNo: equipmentForm.projectNo,
+      useEquipment: equipmentForm.useEquipment
+    })
+        console.log('API响应:', response)
+
+    if (response.code === 200) {
+      ElMessage.success('设备使用信息保存成功')
+      closeEquipmentModal()
+      // 刷新数据或更新当前记录
+      if (currentEquipmentRecord.value) {
+        currentEquipmentRecord.value.useEquipment = equipmentForm.useEquipment
+      }
+    } else {
+      ElMessage.error(response.message || '保存失败')
+    }
+  } catch (error) {
+    ElMessage.error('保存失败，请重试')
+    console.error('保存设备使用信息失败:', error)
+  }
+}
 
 // 1. 路由与基础状态
 const router = useRouter();

@@ -22,7 +22,7 @@ export const getProjectList = (fileId) => {
 
 /**
  * 导出选中的项目
- * @param {Array} selectedItems 包含fileId和projectNo的选中项数组
+ * @param {Array} selectedItems 包含fileId和fieldName的选中项数组
  */
 export const exportSelectedProjects = (selectedItems) => {
   return request({
