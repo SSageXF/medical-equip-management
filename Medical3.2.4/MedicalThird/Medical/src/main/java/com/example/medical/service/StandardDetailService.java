@@ -18,15 +18,17 @@ public class StandardDetailService {
      * 验证标准编号格式
      */
     public boolean validateStandardNoFormat(String standardNo) {
-        // 格式：标准代号 + 空格 + 编号 + - + 年代号
-        // 例如：GB 15810-2019, YY0469-2023
+        // 允许更宽松的格式：
+        // - 代号可包含 /（如 GB/T、YY/T）
+        // - 允许有无空格
+        // - 允许多种横杠字符（- — – － 等）
+        // 例如：GB 15810-2019, YY0469-2023, YY/T 1906—2023
         if (standardNo == null || standardNo.trim().isEmpty()) {
             return false;
         }
 
-        // 简单格式验证：包含空格和横杠
-        return standardNo.matches("^[A-Za-z0-9]+\\s+[A-Za-z0-9]+-[0-9]{4}$") ||
-                standardNo.matches("^[A-Za-z0-9]+-[0-9]{4}$");
+        String s = standardNo.trim();
+        return s.matches("^[A-Za-z0-9/]+\\s*[A-Za-z0-9]+[-—–－\\u2212\\uFE63\\uFF0D]\\s*[0-9]{4}$");
     }
 
     /**

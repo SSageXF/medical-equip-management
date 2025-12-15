@@ -12,7 +12,7 @@ import java.util.Map;
 @Mapper
 public interface ErrorMapper {
 
-    @Select("SELECT error_id, standard_no, standard_name, error_info FROM biz_error_basic")
+    @Select("SELECT error_id, standard_no, standard_name, error_info, error_status FROM biz_error_basic")
     List<Map<String, Object>> selectAll();
 
     @Update("UPDATE std_standard_appendix SET appendix_data = #{appendixData} WHERE standard_no = #{standardNo} AND appendix_id = #{appendixId}")
