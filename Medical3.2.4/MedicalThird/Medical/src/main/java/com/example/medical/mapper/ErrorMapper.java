@@ -12,7 +12,7 @@ import java.util.Map;
 @Mapper
 public interface ErrorMapper {
 
-    @Select("SELECT error_id, standard_no, standard_name, error_info FROM biz_error_basic")
+    @Select("SELECT error_id, standard_no, standard_name, error_info, error_status FROM biz_error_basic")
     List<Map<String, Object>> selectAll();
 
     @Update("UPDATE std_standard_appendix SET appendix_data = #{appendixData} WHERE standard_no = #{standardNo} AND appendix_id = #{appendixId}")
@@ -43,8 +43,21 @@ public interface ErrorMapper {
      */
     @Insert("INSERT INTO biz_error_basic (standard_no, standard_name, error_info, error_status) " +
             "VALUES (#{standardNo}, #{standardName}, #{errorInfo}, 0)")
-    int insertError(@Param("standardNo") String standardNo, 
-                    @Param("standardName") String standardName, 
+    int insertError(@Param("standardNo") String standardNo,
+                    @Param("standardName") String standardName,
                     @Param("errorInfo") String errorInfo);
+
+    /**
+     * 兼容标准编号格式差异（空格、短横线-、en dash–、em dash— 等）：
+     * 在 std_standard 中找到实际存在的 canonical standard_no，避免外键插入失败。
+     */
+    @Select(
+            "SELECT standard_no " +
+                    "FROM excel_standard_info " +
+                    "WHERE REPLACE(REPLACE(REPLACE(standard_no, ' ', ''), '—', '-'), '–', '-') = " +
+                    "      REPLACE(REPLACE(REPLACE(#{standardNo}, ' ', ''), '—', '-'), '–', '-') " +
+                    "LIMIT 1"
+    )
+    String resolveCanonicalStandardNo(@Param("standardNo") String standardNo);
 }
 

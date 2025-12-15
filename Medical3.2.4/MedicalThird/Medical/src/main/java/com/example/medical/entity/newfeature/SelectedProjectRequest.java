@@ -10,7 +10,9 @@ public class SelectedProjectRequest {
     @NotNull(message = "fileId不能为空")
     private Long fileId;
 
-    // 将projectNo改为fieldName
+    @NotNull(message = "projectNo不能为空")
+    private String projectNo;
+
     @NotNull(message = "fieldName不能为空")
     private String fieldName;
 }

@@ -35,31 +35,51 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public void exportSelectedProjects(List<SelectedProjectRequest> selectedProjects, HttpServletResponse response) throws Exception {
+        System.out.println("1111");
         if (CollectionUtils.isEmpty(selectedProjects)) {
             throw new IllegalArgumentException("请至少选择一个项目");
+        }
+
+        // 去重：前端会按(项目 x 字段)展开，后端导出应按(项目)去重
+        List<SelectedProjectRequest> uniqueSelectedProjects = new ArrayList<>(
+                selectedProjects.stream()
+                        .filter(Objects::nonNull)
+                        .filter(p -> p.getFileId() != null && !ObjectUtils.isEmpty(p.getProjectNo()))
+                        .collect(Collectors.toMap(
+                                p -> p.getFileId() + "_" + p.getProjectNo(),
+                                p -> p,
+                                (a, b) -> a,
+                                LinkedHashMap::new
+                        ))
+                        .values()
+        );
+
+        if (CollectionUtils.isEmpty(uniqueSelectedProjects)) {
+            throw new IllegalArgumentException("所选项目缺少fileId或projectNo");
         }
 
         // 提取所有需要导出的字段
         Set<String> fieldNames = selectedProjects.stream()
                 .map(SelectedProjectRequest::getFieldName)
                 .collect(Collectors.toSet());
+        System.out.println("filedNames = " + fieldNames);
 
-        // 提取所有fileId
-        Set<Long> fileIds = selectedProjects.stream()
+        // 提取所有fileId（用于项目方法/附录查询）
+        Set<Long> fileIds = uniqueSelectedProjects.stream()
                 .map(SelectedProjectRequest::getFileId)
                 .collect(Collectors.toSet());
-
+        System.out.println("fileIds = " + fileIds);
         // 查询导出数据
-        List<ExportProjectDTO> exportData = projectMapper.selectExportProjectsByFields(new ArrayList<>(fileIds), new ArrayList<>(fieldNames));
+        List<ExportProjectDTO> exportData = projectMapper.selectExportProjectsByFields(uniqueSelectedProjects, new ArrayList<>(fieldNames));
         if (CollectionUtils.isEmpty(exportData)) {
             throw new IllegalArgumentException("无有效项目可导出");
         }
-
+        System.out.println("exportData = " + exportData);
         // 处理项目方法（附录内容）- 只有当需要项目方法字段时才处理
         if (fieldNames.contains("项目方法")) {
             handleProjectMethod(exportData, fileIds);
         }
-
+        System.out.println("22222222");
         // 设置响应头
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.setCharacterEncoding("utf-8");
