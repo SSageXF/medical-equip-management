@@ -19,14 +19,15 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in paginatedData" :key="item.standard_no">
+            <tr v-for="item in paginatedData" :key="item.fileId || item.id || item.standard_no">
               <td>{{ item.standard_no }}</td>
               <td>{{ item.standard_name || '-' }}</td>
               <td>{{ item.input_time || '-' }}</td>
-              <td>
+              <td class="action-cell">
                 <button v-if="userInfo?.role === 2" class="btn edit" @click="$emit('edit', item)">编辑</button>
                 <button class="btn view-btn" @click="$emit('view-detail', item)">详情</button>
-                <button v-if="[2].includes(userInfo?.role)" class="btn equipment-btn" @click="$emit('equipment', item)">更改使用设备</button>
+                <button v-if="userInfo?.role === 2" class="btn danger delete-btn" @click="$emit('delete', item)">删除</button>
+                <button v-if="userInfo?.role === 5" class="btn equipment-btn" @click="$emit('equipment', item)">更改使用设备</button>
                 <button v-if="[3,4,5,6].includes(userInfo?.role)" class="btn danger" @click="$emit('report', item)">报错</button>
               </td>
             </tr>
@@ -69,7 +70,9 @@ export default {
       loading: false,
       error: '',
       hasLoaded: false,
+      allStandardNos: [], // 后端返回的完整标准编号列表（字符串数组）
       standardList: [], // 存储完整的标准信息列表
+      detailCache: {}, // { [standard_no]: {fileId, standard_no, standard_name, input_time, ...} }
       currentPage: 1,
       pageSize: 5
     }
@@ -95,6 +98,37 @@ export default {
       return { ...item, standard_no, standard_name, input_time, id, fileId }
     },
 
+    normalizeKw(s) {
+      return String(s ?? '').trim().toLowerCase().replace(/\s+/g, '')
+    },
+
+    async hydrateCurrentPageDetails() {
+      const rows = this.paginatedData
+      if (!Array.isArray(rows) || rows.length === 0) return
+
+      for (const row of rows) {
+        const standardNo = row?.standard_no
+        if (!standardNo) continue
+
+        // 已有详情则直接填充
+        const cached = this.detailCache?.[standardNo]
+        if (cached) {
+          Object.assign(row, cached)
+          continue
+        }
+
+        // 已经有关键字段也不必再查
+        if (row.fileId != null && row.standard_name) continue
+
+        const res = await searchStandards(standardNo)
+        if (res?.code === 200 && res?.data) {
+          const normalized = this.normalizeStandardItem(res.data)
+          this.detailCache[standardNo] = normalized
+          Object.assign(row, normalized)
+        }
+      }
+    },
+
     async fetchStandardNoList(keyword = '') {
       try {
         this.loading = true
@@ -102,22 +136,7 @@ export default {
 
         const kw = String(keyword ?? '').trim()
 
-        // 关键词搜索：直接用 searchStandards，结果仍走本组件分页渲染
-        if (kw) {
-          const res = await searchStandards(kw)
-          if (res?.code === 200) {
-            const data = res.data
-            const list = Array.isArray(data) ? data : (data ? [data] : [])
-            this.standardList = list.map(this.normalizeStandardItem)
-            this.currentPage = 1
-            return
-          }
-          this.standardList = []
-          this.error = res?.message || '搜索失败'
-          return
-        }
-        
-        // 首先获取标准编号列表
+        // 获取标准编号列表（一次性），并兼容后端直接返回对象列表的情况
         const response = await request.get('/api/get_standard_no_list')
         const code = response?.code ?? 200
         const raw = response?.data ?? response
@@ -130,30 +149,33 @@ export default {
 
         const list = Array.isArray(raw) ? raw : []
         if (list.length === 0) {
+          this.allStandardNos = []
           this.standardList = []
           return
         }
 
-        // 若后端已返回完整对象列表（含 standard_no），直接使用
+        // 若后端已返回完整对象列表（含 standard_no），直接使用（无需额外请求）
         if (typeof list[0] === 'object' && list[0] !== null && ('standard_no' in list[0] || 'standardNo' in list[0] || 'id' in list[0] || 'fileId' in list[0])) {
           this.standardList = list.map(this.normalizeStandardItem)
-          // 切换数据源后回到第一页，避免空页
           this.currentPage = 1
           return
         }
 
-        // 否则按“编号列表”处理：逐个 searchStandards 拉详情
-        const standardNos = list.map((v) => String(v))
-        const searchPromises = standardNos.map((no) => searchStandards(no))
-        const searchResults = await Promise.all(searchPromises)
+        // 后端返回的是“标准编号字符串列表”
+        this.allStandardNos = list.map((v) => String(v))
 
-        const detailedStandards = searchResults.flatMap((result) => {
-          if (!result || result.code !== 200 || !result.data) return []
-          return Array.isArray(result.data) ? result.data : [result.data]
-        })
+        // 关键词搜索：前端在编号列表中模糊过滤，确保能展示“所有匹配项”
+        const nkw = this.normalizeKw(kw)
+        const filtered = nkw
+          ? this.allStandardNos.filter((no) => this.normalizeKw(no).includes(nkw))
+          : this.allStandardNos
 
-        this.standardList = detailedStandards.map(this.normalizeStandardItem)
+        // 先把所有匹配编号都展示出来（避免一次性请求过多导致缺项）
+        this.standardList = filtered.map((no) => this.normalizeStandardItem({ standard_no: no }))
         this.currentPage = 1
+
+        // 只对当前页做详情补全（标准名称/录入时间/fileId），提升稳定性
+        await this.hydrateCurrentPageDetails()
       } catch (error) {
         this.standardList = []
         this.error = '网络错误，请稍后重试'
@@ -164,6 +186,8 @@ export default {
     },
     handlePageChange(page) {
       this.currentPage = page
+      // 翻页时再补全该页详情
+      this.hydrateCurrentPageDetails()
     }
   },
   mounted() {
@@ -178,6 +202,18 @@ export default {
   border: 1px solid #ebeef5;
   border-radius: 4px;
   background-color: #fff;
+}
+
+.action-cell {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.delete-btn {
+  padding-left: 14px;
+  padding-right: 14px;
 }
 
 .loading, .error, .no-data {

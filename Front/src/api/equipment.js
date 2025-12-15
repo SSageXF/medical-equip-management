@@ -9,3 +9,4 @@ export const addEquipmentUsage = (data) => {
     data: data
   });
 };
+     

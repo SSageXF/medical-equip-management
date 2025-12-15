@@ -227,6 +227,7 @@
             @view-detail="handleViewDetail"
             @edit="handleEdit"
             @equipment="openEquipmentModal"
+            @delete="doDeleteStandard"
             @report="openSendModal"
           />
         </div>
@@ -463,12 +464,12 @@
                   <td>
                     <span
                       class="status-badge"
-                      :class="Number(m.error_status ?? m.status) === 1 ? 'published' : 'pending'"
-                    >{{ Number(m.error_status ?? m.status) === 1 ? '已处理' : '未处理' }}</span>
+                      :class="getErrorStatus(m) === 1 ? 'published' : 'pending'"
+                    >{{ getErrorStatus(m) === 1 ? '已处理' : '未处理' }}</span>
                   </td>
                   <td>
                     <div style="display:flex; gap:8px;">
-                      <button v-if="Number(m.error_status ?? m.status) !== 1" class="btn primary" @click="confirmModifyError(m)">确认修改</button>
+                      <button v-if="getErrorStatus(m) !== 1" class="btn primary" @click="confirmModifyError(m)">确认修改</button>
                       <button class="btn danger" @click="confirmDeleteError(m)">删除</button>
                     </div>
                   </td>
@@ -532,7 +533,7 @@
                   <label class="form-label">角色</label>
                   <select v-model="addForm.role" class="form-input">
                     <option value="">请选择角色</option>
-                    <option v-for="r in roles" :key="r.value" :value="r.value">{{ r.label }}</option>
+                    <option v-for="r in addRoleOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
                   </select>
                 </div>
                 <div class="form-group">
@@ -590,10 +591,6 @@
                   <div class="form-group">
                     <label class="form-label">角色</label>
                     <input class="form-input" :value="roleLabel(viewUser.role)" disabled readonly />
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label">密码</label>
-                    <input class="form-input" :value="(viewUser.password ?? '——')" disabled readonly />
                   </div>
                 </div>
               </div>
@@ -723,7 +720,7 @@ import { useRouter } from 'vue-router';
 import LuckyExcel from 'luckyexcel';
 import '../styles/home.css'; // Import styles here
 import { updatePasswordApi } from '@/api/auth';
-import { changeStandard, deleteStandard, getErrorMessages, sendErrorMessage, submitError, deleteError, exportExcel, uploadExcel, deleteFile } from '@/api/standard';
+import { changeStandard, getErrorMessages, sendErrorMessage, submitError, deleteError, exportExcel, uploadExcel, deleteFile, searchStandards } from '@/api/standard';
 import { transformLuckyToExcel } from '@/utils/excelHelper';
 import { checkCount, addCount, deleteCount, changePassword, getRoles } from '@/api/admin';
 import ReportCenter from './ReportCenter.vue'; 
@@ -763,6 +760,11 @@ const equipmentForm = reactive({
 
 // 打开设备使用模态框
 const openEquipmentModal = (record) => {
+  // 权限控制：更改设备仅设备人员可操作
+  if (userInfo.value?.role !== 5) {
+    ElMessage.error('仅设备人员可更改使用设备')
+    return
+  }
   currentEquipmentRecord.value = record
   // 自动读取fileId：优先使用fileId字段，如果没有则使用id字段
   equipmentForm.fileId = record.fileId ?? record.id ?? null
@@ -887,7 +889,6 @@ const toggleSidebar = () => {
 
 // 2. 标准列表（分页组件内加载）
 const errorList = ref([]); // 报错信息列表
-const processedErrorIds = ref(new Set()); // 保存所有已处理的errorId集合，用于状态保护
 // 详情模态状态
 const detailModalVisible = ref(false);
 const detailData = ref(null);
@@ -1244,17 +1245,17 @@ const submitStandard = async () => {
   }
 };
 
-// 报错处理
-const getErrorStatusValue = (item) => {
+// 报错处理：统一归一化状态（0=未处理，1=已处理），兼容后端字段名/类型差异
+const normalizeErrorStatus = (item) => {
   const isProcessed = (raw) => {
-    if (raw === 1 || raw === '1' || raw === true) return true
-    if (raw === 0 || raw === '0' || raw === false || raw == null) return false
+    if (raw === 1 || raw === '1' || raw === true || raw === 'true') return true
+    if (raw === 0 || raw === '0' || raw === false || raw === 'false' || raw == null) return false
 
     const s = String(raw).trim()
     if (s === '1') return true
     if (s === '0' || s === '') return false
 
-    // 兼容后端/数据库可能返回中文状态
+    // 兼容中文状态
     if (s.includes('已处理') || s.includes('已提交') || s.includes('处理完成') || s.includes('完成')) return true
     if (s.includes('未处理') || s.includes('待处理') || s.includes('未提交')) return false
 
@@ -1263,11 +1264,10 @@ const getErrorStatusValue = (item) => {
     return false
   }
 
-  // 有些后端可能同时返回多个字段且不一致：只要任一字段为已处理，就按已处理渲染
   const candidates = [
-    item?.status,
     item?.error_status,
     item?.errorStatus,
+    item?.status,
     item?.error_state,
     item?.errorState,
     item?.handled,
@@ -1279,34 +1279,25 @@ const getErrorStatusValue = (item) => {
 
 const loadErrorMessages = async () => {
   try {
+    // 调用后端接口获取报错信息列表
     const res = await getErrorMessages();
     if (res.code === 200) {
-      errorList.value = res.data || [];
-      // 保护所有已处理的状态：如果后端返回的状态还是未处理，但该errorId在已处理集合中，强制设置为已处理
-      errorList.value.forEach((item, index) => {
-        const errorId = item?.error_id ?? item?.errorId ?? item?.id;
-        if (errorId != null && processedErrorIds.value.has(String(errorId))) {
-          // 如果该errorId在已处理集合中，确保状态为已处理
-          const currentStatus = Number(item.error_status ?? item.status ?? 0);
-          if (currentStatus !== 1) {
-            errorList.value[index].error_status = 1;
-            errorList.value[index].status = 1;
-          }
-        } else {
-          // 如果后端返回的状态是已处理，也添加到已处理集合中
-          const currentStatus = Number(item.error_status ?? item.status ?? 0);
-          if (currentStatus === 1 && errorId != null) {
-            processedErrorIds.value.add(String(errorId));
-          }
-        }
-      });
+      const data = res.data
+      const list = Array.isArray(data) ? data : (data ? [data] : [])
+      errorList.value = list.map((item) => {
+        const normalized = normalizeErrorStatus(item)
+        return { ...item, error_status: normalized, status: normalized }
+      })
     } else {
       alert('获取报错信息失败：' + (res.message || '未知错误'));
     }
   } catch (e) {
     alert('网络错误，获取报错信息失败');
+    console.error('获取报错信息失败：', e);
   }
 };
+
+const getErrorStatus = (item) => normalizeErrorStatus(item)
 
 const openErrorManagement = async () => {
   currentView.value = 'error';
@@ -1324,8 +1315,6 @@ const confirmModifyError = async (item) => {
     const res = await submitError(errorId);
     if (res.code === 200) {
       triggerSuccessToast(`报错【${item?.standard_no || ''}】已处理`);
-      // 将errorId添加到已处理集合中
-      processedErrorIds.value.add(String(errorId));
       // 立即更新本地状态，确保界面及时反映
       const index = errorList.value.findIndex(
         m => (m.error_id ?? m.errorId ?? m.id) === errorId
@@ -1334,10 +1323,7 @@ const confirmModifyError = async (item) => {
         errorList.value[index].error_status = 1;
         errorList.value[index].status = 1;
       }
-      // 延迟重新加载，给后端时间更新数据库，loadErrorMessages会自动保护所有已处理的状态
-      setTimeout(async () => {
-        await loadErrorMessages();
-      }, 500);
+      await loadErrorMessages();
     } else {
       alert('提交失败：' + (res.message || '未知错误'));
     }
@@ -1356,8 +1342,6 @@ const confirmDeleteError = async (item) => {
     try {
       const res = await deleteError(errorId);
       if (res.code === 200) {
-        // 从已处理集合中移除
-        processedErrorIds.value.delete(String(errorId));
         triggerSuccessToast('删除成功');
         await loadErrorMessages();
       } else {
@@ -1373,6 +1357,16 @@ const confirmDeleteError = async (item) => {
 const users = ref([]);
 const usersLoading = ref(false);
 const roles = ref([]);
+
+// 新增用户：不允许创建“管理员”角色账号
+const addRoleOptions = computed(() => {
+  const list = Array.isArray(roles.value) ? roles.value : [];
+  return list.filter((r) => {
+    const value = Number(r?.value ?? r?.role ?? r?.id);
+    const label = String(r?.label ?? r?.name ?? '').trim();
+    return value !== 1 && label !== '管理员';
+  });
+});
 
 const addModalVisible = ref(false);
 const addForm = reactive({ user_id: '', user_name: '', password: '', role: '' });
@@ -1626,18 +1620,39 @@ const handleUpdatePassword = async () => {
 const doDeleteStandard = (item) => {
   showConfirm(async () => {
     try {
-      const res = await deleteStandard({ standard_no: item.standard_no });
+      let fileId = item?.fileId ?? item?.id
+
+      // 某些行可能还没补全 fileId（仅有 standard_no），这里做一次兜底查询
+      if (fileId == null || fileId === '') {
+        const standardNo = item?.standard_no
+        if (!standardNo) {
+          alert('缺少标准编号，无法删除')
+          return
+        }
+        const lookup = await searchStandards(standardNo)
+        if (lookup?.code === 200 && lookup?.data) {
+          fileId = lookup.data?.fileId ?? lookup.data?.id
+        }
+      }
+
+      if (fileId == null || fileId === '') {
+        alert('无法获取文件ID(fileId)，删除失败')
+        return
+      }
+
+      // 后端删除逻辑在 ErrorController：DELETE /error/delete_file/{fileId}
+      const res = await deleteFile(fileId)
       if (res.code === 200) {
-        triggerSuccessToast();
-        await refreshStandardList();
+        triggerSuccessToast('删除成功')
+        await refreshStandardList()
       } else {
-        alert('删除失败：' + (res.message || '未知错误'));
+        alert('删除失败：' + (res.message || '未知错误'))
       }
     } catch (e) {
-      alert('网络错误，删除失败');
+      alert('网络错误，删除失败')
     }
-  });
-};
+  })
+}
 
 const doSendError = async (msg) => {
   try {
@@ -1921,8 +1936,14 @@ const openErrorDesc = (item) => {
 }
 .modal-footer.modal-footer-centered { text-align: center; display:flex; justify-content:center; gap:12px; }
 .add-modal-footer { display:flex; justify-content:center; gap:12px; padding-left:18px; }
-.btn.success { background: linear-gradient(180deg,#34d399,#10b981); color: #fff; border-color: rgba(16,185,129,0.9); }
-.btn.success:hover { filter: brightness(1.03); }
+.btn.success {
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border: none;
+}
+.btn.success:hover {
+  background-color: #ced6ed;
+}
 .error-text { color: #dc2626; }
 
 /* Excel-like table styling */
@@ -1972,23 +1993,21 @@ const openErrorDesc = (item) => {
 }
 
 .btn-cancel {
-  background: #fff;
-  border: 1px solid #dcdfe6;
-  color: #606266;
+  background: transparent;
+  border: none;
+  color: var(--md-sys-color-primary);
 }
 .btn-cancel:hover {
-  color: #409eff;
-  border-color: #c6e2ff;
-  background-color: #ecf5ff;
+  background-color: rgba(11, 87, 208, 0.08);
+  color: var(--md-sys-color-primary);
 }
 .btn-confirm {
-  background: #005bd4; /* Blue */
-  border: 1px solid #005bd4;
+  background-color: var(--md-sys-color-error);
+  border: none;
   color: #fff;
 }
 .btn-confirm:hover {
-  background: #004db3;
-  border-color: #004db3;
+  background-color: var(--md-sys-color-error-hover);
 }
 
 /* Success Toast Styling - Moved to home.css for global consistency */

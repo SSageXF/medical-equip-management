@@ -435,24 +435,39 @@ h1 {
 
 .login-button {
   width: 100%;
-  padding: 12px;
-  background: #1e3a8a;
-  color: white;
+  height: 44px;
+  padding: 0 24px;
+  background: var(--md-sys-color-primary, #1a73e8);
+  color: var(--md-sys-color-on-primary, #ffffff);
   border: none;
-  border-radius: 5px;
+  border-radius: var(--shape-corner-full, 9999px);
   font-size: 16px;
   cursor: pointer;
   margin-bottom: 10px;
+  font-weight: 500;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.login-button:hover {
+  background: var(--md-sys-color-primary-hover, #1765cc);
+  box-shadow: var(--elevation-1, 0 1px 2px rgba(0,0,0,0.3));
 }
 
 .back-button {
   width: 100%;
-  padding: 12px;
-  background: #f5f5f5;
-  color: #666;
-  border: 1px solid #ddd;
-  border-radius: 5px;
+  height: 44px;
+  padding: 0 24px;
+  background: var(--md-sys-color-secondary-container, #dbe2f9);
+  color: var(--md-sys-color-on-secondary-container, #0d1d39);
+  border: none;
+  border-radius: var(--shape-corner-full, 9999px);
   font-size: 16px;
   cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+
+.back-button:hover {
+  background: #ced6ed;
 }
 </style>

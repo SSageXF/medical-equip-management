@@ -23,11 +23,35 @@ const normalizeErrorItem = (item) => {
   const standard_name = item.standard_name ?? item.standardName
   const error_info = item.error_info ?? item.errorInfo ?? item.eorro_info ?? item.eorroInfo
   const error_desc = item.error_desc ?? item.errorDesc ?? item.desc ?? item.description
-  // 确保状态字段统一处理：优先使用 error_status，其次 status，默认 0（未处理）
-  const rawStatus = item.error_status ?? item.errorStatus ?? item.status ?? 0
+  
+  // 确保状态字段统一处理：尝试多种可能的字段名，优先使用 error_status（数据库字段名）
+  // 注意：数据库字段 error_status 是 tinyint，可能的值：null, 0, 1
+  const rawStatus = item.error_status ?? item.errorStatus ?? item.status ?? item.error_state ?? item.errorState
+  
   // 统一转换为数字：0=未处理，1=已处理
-  const error_status = Number(rawStatus) === 1 ? 1 : 0
+  // 处理各种可能的格式：数字1、字符串"1"、布尔值true、null等
+  let error_status = 0
+  if (rawStatus == null || rawStatus === undefined) {
+    // 如果状态为 null 或 undefined，默认为未处理
+    error_status = 0
+  } else if (rawStatus === 1 || rawStatus === '1' || rawStatus === true || rawStatus === 'true') {
+    error_status = 1
+  } else if (rawStatus === 0 || rawStatus === '0' || rawStatus === false || rawStatus === 'false') {
+    error_status = 0
+  } else {
+    // 尝试转换为数字
+    const numStatus = Number(rawStatus)
+    if (!isNaN(numStatus)) {
+      error_status = numStatus === 1 ? 1 : 0
+    } else {
+      error_status = 0
+    }
+  }
+  
   const status = error_status // 同时设置 status 字段，确保兼容性
+  
+  // 返回标准化后的对象，确保 error_status 和 status 字段被正确设置
+  // 注意：将 error_status 和 status 放在最后，确保覆盖原始对象中的同名字段
   return { ...item, error_id, standard_no, standard_name, error_info, error_desc, error_status, status }
 }
 

@@ -281,34 +281,37 @@ const handleCancel = () => {
 
 .cancel-btn {
   flex: 1;
-  height: 45px;
-  background-color: #f5f5f5;
-  color: #333;
+  height: 44px;
+  background-color: var(--md-sys-color-secondary-container, #dbe2f9);
+  color: var(--md-sys-color-on-secondary-container, #0d1d39);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--shape-corner-full, 9999px);
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: background-color 0.2s ease;
   font-size: 15px;
+  font-weight: 500;
 }
 
 .cancel-btn:hover {
-  background-color: #e8e8e8;
+  background-color: #ced6ed;
 }
 
 .submit-btn {
   flex: 1;
-  height: 45px;
-  background-color: #003366;
-  color: #fff;
+  height: 44px;
+  background-color: var(--md-sys-color-primary, #1a73e8);
+  color: var(--md-sys-color-on-primary, #fff);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--shape-corner-full, 9999px);
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
   font-size: 15px;
+  font-weight: 500;
 }
 
 .submit-btn:hover {
-  background-color: #004080;
+  background-color: var(--md-sys-color-primary-hover, #1765cc);
+  box-shadow: var(--elevation-1, 0 1px 2px rgba(0,0,0,0.3));
 }
 
 .submit-btn:disabled {
