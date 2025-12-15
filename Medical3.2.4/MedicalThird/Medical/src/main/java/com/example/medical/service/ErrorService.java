@@ -79,7 +79,16 @@ public class ErrorService {
         if (errorInfo == null || errorInfo.trim().isEmpty()) {
             return 0;
         }
-        return errorMapper.insertError(standardNo, standardName, errorInfo);
+
+        // 兼容：标准编号可能包含不同的空格/破折号写法，导致与 std_standard 不一致从而触发外键失败。
+        // 这里先解析出 std_standard 中真实存在的 standard_no，再用于插入 biz_error_basic。
+        String canonical = errorMapper.resolveCanonicalStandardNo(standardNo);
+        if (canonical == null || canonical.trim().isEmpty()) {
+            // -2 表示“标准编号在 std_standard 中不存在”（用于 Controller 返回 400）
+            return -2;
+        }
+
+        return errorMapper.insertError(canonical, standardName, errorInfo);
     }
 }
 

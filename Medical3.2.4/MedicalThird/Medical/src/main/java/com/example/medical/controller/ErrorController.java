@@ -18,7 +18,7 @@ public class ErrorController {
     public Map<String, Object> getAllErrors() {
         Map<String, Object> response = new HashMap<>();
         List<Map<String, Object>> errors = errorService.getAllErrors();
-        
+
         response.put("code", 200);
         response.put("data", errors);
         return response;
@@ -27,17 +27,17 @@ public class ErrorController {
     @PostMapping("/update_appendix")
     public Map<String, Object> updateAppendix(@RequestBody Map<String, Object> request) {
         Map<String, Object> response = new HashMap<>();
-        
+
         String standardNo = (String) request.get("standard_no");
         Object appendixIdObj = request.get("appendix_id");
         String appendixData = (String) request.get("appendix_data");
-        
+
         if (standardNo == null || appendixIdObj == null || appendixData == null) {
             response.put("code", 400);
             response.put("message", "参数不完整");
             return response;
         }
-        
+
         Integer appendixId;
         if (appendixIdObj instanceof Integer) {
             appendixId = (Integer) appendixIdObj;
@@ -48,9 +48,9 @@ public class ErrorController {
             response.put("message", "appendix_id 必须是整数");
             return response;
         }
-        
+
         int result = errorService.updateAppendixData(standardNo, appendixId, appendixData);
-        
+
         if (result > 0) {
             response.put("code", 200);
             response.put("message", "更新成功");
@@ -58,7 +58,7 @@ public class ErrorController {
             response.put("code", 404);
             response.put("message", "未找到对应记录");
         }
-        
+
         return response;
     }
 
@@ -180,6 +180,9 @@ public class ErrorController {
         if (affected > 0) {
             response.put("code", 200);
             response.put("message", "新增成功");
+        } else if (affected == -2) {
+            response.put("code", 400);
+            response.put("message", "该标准编号在标准库中不存在（可能是空格/破折号格式不同），请确认标准已入库后再报错");
         } else {
             response.put("code", 500);
             response.put("message", "新增失败，请检查数据格式或数据库连接");
