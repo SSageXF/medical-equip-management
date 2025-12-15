@@ -4,6 +4,9 @@ import router from './router'
 import ElementPlus from 'element-plus';
 import 'element-plus/dist/index.css';
 
+// Global MD/Google-like tokens + button styles
+import './styles/home.css'
+
 const app = createApp(App)
 
 app.use(router)

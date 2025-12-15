@@ -709,8 +709,13 @@
   cursor: pointer;
   font-size: 14px;
   font-weight: 500;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
   letter-spacing: 0.1px;
+}
+
+.btn:focus-visible {
+  outline: 2px solid rgba(26, 115, 232, 0.45);
+  outline-offset: 2px;
 }
 
 /* Filled Button (Primary) */
@@ -722,7 +727,6 @@
 .btn.primary:hover, .search-btn:hover, .btn.theme-submit:hover {
   background-color: var(--md-sys-color-primary-hover);
   box-shadow: var(--elevation-1);
-  transform: translateY(-1px);
 }
 .btn.primary:disabled, .search-btn:disabled {
   background-color: rgba(31, 31, 31, 0.12);
@@ -758,39 +762,42 @@
 
 /* Danger Button */
 .btn.danger, .btn.delete {
-  background-color: var(--md-sys-color-error);
-  color: #fff;
-  border: none;
+  background: transparent;
+  color: var(--md-sys-color-error);
+  border: 1px solid rgba(217, 48, 37, 0.4);
 }
 .btn.danger:hover, .btn.delete:hover {
-  background-color: var(--md-sys-color-error-hover);
+  background-color: rgba(217, 48, 37, 0.10);
+  border-color: rgba(217, 48, 37, 0.65);
 }
 
 /* Secondary Button */
 .btn.secondary {
-  background-color: var(--md-sys-color-neutral);
-  color: #fff;
-  border: none;
+  background: transparent;
+  color: #444746;
+  border: 1px solid var(--md-sys-color-outline-variant);
 }
 .btn.secondary:hover {
-  background-color: var(--md-sys-color-neutral-hover);
+  background-color: rgba(0, 0, 0, 0.04);
 }
 
 /* Edit / Equipment buttons */
 .btn.edit {
-  background-color: var(--md-sys-color-success);
-  color: #fff;
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border: none;
 }
 .btn.edit:hover {
-  background-color: var(--md-sys-color-success-hover);
+  background-color: #c2d7fc;
 }
 
 .btn.equipment-btn {
-  background-color: var(--md-sys-color-neutral);
-  color: #fff;
+  background: transparent;
+  color: #444746;
+  border: 1px solid var(--md-sys-color-outline-variant);
 }
 .btn.equipment-btn:hover {
-  background-color: var(--md-sys-color-neutral-hover);
+  background-color: rgba(0, 0, 0, 0.04);
 }
 
 /* Table Styles - Clean & Spacious */

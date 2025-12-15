@@ -55,18 +55,30 @@
                 <div class="import-time" v-if="standard.import_time">导入时间: {{ standard.import_time }}</div>
               </div>
               
-              <!-- 展开/收起按钮 -->
-              <button 
-                class="toggle-items"
-                @click="toggleItems(index)"
-                :title="standard.showItems ? '收起' : '展开'"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="3" y1="6" x2="21" y2="6" stroke-linecap="round"/>
-                  <line x1="3" y1="12" x2="21" y2="12" stroke-linecap="round" :opacity="standard.showItems ? 0 : 1" style="transition: opacity 0.3s ease"/>
-                  <line x1="3" y1="18" x2="21" y2="18" stroke-linecap="round"/>
-                </svg>
-              </button>
+              <!-- 展开/收起按钮 + 全选/全不选 -->
+              <div class="card-actions">
+                <button 
+                  class="toggle-items"
+                  @click="toggleItems(index)"
+                  :title="standard.showItems ? '收起' : '展开'"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="6" x2="21" y2="6" stroke-linecap="round"/>
+                    <line x1="3" y1="12" x2="21" y2="12" stroke-linecap="round" :opacity="standard.showItems ? 0 : 1" style="transition: opacity 0.3s ease"/>
+                    <line x1="3" y1="18" x2="21" y2="18" stroke-linecap="round"/>
+                  </svg>
+                </button>
+
+                <button
+                  class="select-all-btn"
+                  type="button"
+                  :disabled="!standard?.items || standard.items.length === 0"
+                  @click="toggleSelectAll(standard)"
+                  :title="isAllSelected(standard) ? '全不选' : '全选'"
+                >
+                  {{ isAllSelected(standard) ? '全不选' : '全选' }}
+                </button>
+              </div>
               
               <!-- 项目列表 -->
               <div 
@@ -246,6 +258,58 @@ const currentFileId = ref('');
 const selectedPreviewVisible = ref(false);
 const selectedPreviewData = ref([]);
 
+const projectKey = (fileId, projectNo) => `${String(fileId ?? '')}__${String(projectNo ?? '')}`
+
+const selectedProjectKeySet = computed(() => {
+  const set = new Set()
+  const list = Array.isArray(selectedProjects.value) ? selectedProjects.value : []
+  list.forEach((p) => {
+    if (!p) return
+    if (p.fileId == null || p.projectNo == null) return
+    set.add(projectKey(p.fileId, p.projectNo))
+  })
+  return set
+})
+
+const isAllSelected = (standard) => {
+  const items = standard?.items
+  if (!Array.isArray(items) || items.length === 0) return false
+  const fileId = standard?.fileId
+  if (fileId == null) return false
+  return items.every((it) => selectedProjectKeySet.value.has(projectKey(fileId, it?.projectNo)))
+}
+
+const toggleSelectAll = (standard) => {
+  const items = standard?.items
+  if (!Array.isArray(items) || items.length === 0) return
+  const fileId = standard?.fileId
+  if (fileId == null) return
+
+  const all = isAllSelected(standard)
+  const keysInStandard = new Set(items.map((it) => projectKey(fileId, it?.projectNo)))
+  const current = Array.isArray(selectedProjects.value) ? selectedProjects.value : []
+
+  if (all) {
+    // 全不选：移除该标准下的所有项目
+    selectedProjects.value = current.filter((p) => !keysInStandard.has(projectKey(p?.fileId, p?.projectNo)))
+    return
+  }
+
+  // 全选：补齐缺失的项目（避免重复）
+  const next = [...current]
+  const seen = new Set(selectedProjectKeySet.value)
+  items.forEach((it) => {
+    const projectNo = it?.projectNo
+    if (projectNo == null) return
+    const k = projectKey(fileId, projectNo)
+    if (!seen.has(k)) {
+      next.push({ fileId, projectNo })
+      seen.add(k)
+    }
+  })
+  selectedProjects.value = next
+}
+
 // ---------------- 核心业务逻辑 ----------------
 // 获取项目数据
 const fetchProjects = async () => {
@@ -284,8 +348,8 @@ const confirmExport = async () => {
           selectedFields.value.forEach(field => {
             exportData.push({
               fileId: project.fileId,
-              fieldName:
-     field
+              projectNo: project.projectNo,
+              fieldName: field
             });
           });
         });
@@ -510,16 +574,17 @@ onMounted(() => {
 
 /* 新增：预览所选数据按钮样式 */
 .preview-selected-btn {
-  background: var(--md-sys-color-primary, #0b57d0);
-  color: #fff;
+  background: var(--md-sys-color-primary, #1a73e8);
+  color: var(--md-sys-color-on-primary, #fff);
   border: none;
-  padding: 8px 18px;
-  border-radius: 6px;
+  height: 40px;
+  padding: 0 24px;
+  border-radius: var(--shape-corner-full, 9999px);
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
   font-weight: 500;
-  box-shadow: 0 2px 4px rgba(11, 87, 208, 0.15);
+  box-shadow: none;
 }
 
 .preview-selected-btn.disabled,
@@ -531,22 +596,22 @@ onMounted(() => {
 }
 
 .preview-selected-btn:hover:not(:disabled) {
-  background: #0a4fb8;
-  box-shadow: 0 4px 12px rgba(11, 87, 208, 0.25);
-  transform: translateY(-1px);
+  background: var(--md-sys-color-primary-hover, #1765cc);
+  box-shadow: var(--elevation-1, 0 1px 2px rgba(0,0,0,0.3));
 }
 
 .export-btn {
-  background: var(--md-sys-color-primary, #0b57d0);
-  color: #fff;
+  background: var(--md-sys-color-primary, #1a73e8);
+  color: var(--md-sys-color-on-primary, #fff);
   border: none;
-  padding: 8px 18px;
-  border-radius: 6px;
+  height: 40px;
+  padding: 0 24px;
+  border-radius: var(--shape-corner-full, 9999px);
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
   font-weight: 500;
-  box-shadow: 0 2px 4px rgba(11, 87, 208, 0.15);
+  box-shadow: none;
 }
 
 .export-btn.disabled, .export-btn:disabled {
@@ -557,9 +622,8 @@ onMounted(() => {
 }
 
 .export-btn:hover:not(:disabled) {
-  background: #0a4fb8;
-  box-shadow: 0 4px 12px rgba(11, 87, 208, 0.25);
-  transform: translateY(-1px);
+  background: var(--md-sys-color-primary-hover, #1765cc);
+  box-shadow: var(--elevation-1, 0 1px 2px rgba(0,0,0,0.3));
 }
 
 /* 卡片滚动容器 */
@@ -625,6 +689,13 @@ onMounted(() => {
 }
 
 /* 展开/收起按钮 */
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .toggle-items {
   display: flex;
   align-items: center;
@@ -638,7 +709,6 @@ onMounted(() => {
   cursor: pointer;
   color: #666666;
   transition: all 0.2s ease;
-  margin-top: 8px;
 }
 
 .toggle-items:hover {
@@ -653,15 +723,41 @@ onMounted(() => {
   height: 16px;
 }
 
+.select-all-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #e8e8e8;
+  background: #f9f9f9;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #666666;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.select-all-btn:hover:not(:disabled) {
+  background: #f0f0f0;
+  border-color: var(--md-sys-color-primary, #0b57d0);
+  color: var(--md-sys-color-primary, #0b57d0);
+}
+
+.select-all-btn:disabled {
+  background: #f5f5f5;
+  color: #999999;
+  cursor: not-allowed;
+}
+
 /* 预览编辑按钮样式 */
 .preview-btn {
   margin-left: 6px;
-  padding: 2px 8px;
+  padding: 0 12px;
   font-size: 11px;
-  background: var(--md-sys-color-primary, #0b57d0);
-  color: white;
+  background: var(--md-sys-color-secondary-container, #dbe2f9);
+  color: var(--md-sys-color-on-secondary-container, #0d1d39);
   border: none;
-  border-radius: 3px;
+  border-radius: var(--shape-corner-full, 9999px);
   cursor: pointer;
   height: 20px;
   line-height: 1;
@@ -671,8 +767,8 @@ onMounted(() => {
 }
 
 .preview-btn:hover {
-  background: #0a4fb8;
-  box-shadow: 0 2px 4px rgba(11, 87, 208, 0.25);
+  background: #ced6ed;
+  box-shadow: none;
 }
 
 .project-item input[type="checkbox"] {
@@ -802,11 +898,12 @@ onMounted(() => {
 
 /* 新增：预览表格样式 */
 .preview-table-container {
-  max-height: 400px;
+  max-height: min(60vh, 520px);
   overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   border-radius: 8px;
   border: 1px solid #e0e2e5;
-  overflow: hidden;
 }
 
 .preview-table {
