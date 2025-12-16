@@ -88,6 +88,28 @@ export default {
     }
   },
   methods: {
+    /**
+     * Invalidate cached detail for a standard number.
+     * Useful when backend re-import causes fileId to change.
+     */
+    invalidateDetailCache(standardNo) {
+      const key = String(standardNo ?? '').trim()
+      if (!key) return
+      if (this.detailCache && Object.prototype.hasOwnProperty.call(this.detailCache, key)) {
+        delete this.detailCache[key]
+      }
+    },
+
+    /**
+     * Force re-fetch list and details (clears cache).
+     * Can be called from parent via ref.
+     */
+    async refresh(keyword = '') {
+      this.detailCache = {}
+      await this.fetchStandardNoList(keyword)
+      await this.hydrateCurrentPageDetails()
+    },
+
     normalizeStandardItem(item) {
       if (!item || typeof item !== 'object') return item
       const standard_no = item.standard_no ?? item.standardNo ?? item.id ?? item.fileId
@@ -129,10 +151,14 @@ export default {
       }
     },
 
-    async fetchStandardNoList(keyword = '') {
+    async fetchStandardNoList(keyword = '', options = {}) {
       try {
         this.loading = true
         this.error = ''
+
+        if (options?.clearCache) {
+          this.detailCache = {}
+        }
 
         const kw = String(keyword ?? '').trim()
 

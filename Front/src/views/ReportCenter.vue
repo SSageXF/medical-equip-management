@@ -481,7 +481,15 @@ const saveEditedExcel = async () => {
     if (res.code === 200) {
       alert("保存成功！");
       closePreviewModal();
-      fetchProjects(); // 刷新报表数据
+      // 清除已选项目中的旧fileId，因为编辑后fileId会变化
+      const oldFileId = currentFileId.value;
+      if (oldFileId) {
+        selectedProjects.value = selectedProjects.value.filter(
+          p => p.fileId !== oldFileId
+        );
+      }
+      // 刷新报表数据，重新获取所有fileId和信息
+      await fetchProjects();
     } else {
       alert("保存失败: " + (res.message || '接口返回异常'));
     }

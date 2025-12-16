@@ -731,7 +731,13 @@ import { ElMessage } from 'element-plus';
 const standardNoListRef = ref(null);
 const refreshStandardList = async () => {
   try {
-    await standardNoListRef.value?.fetchStandardNoList?.();
+    // 使用refresh方法确保清除缓存并重新获取所有fileId和信息
+    if (standardNoListRef.value?.refresh) {
+      await standardNoListRef.value.refresh(standardSearchKeyword.value);
+    } else {
+      // 兼容旧版本，传递clearCache选项
+      await standardNoListRef.value?.fetchStandardNoList?.(standardSearchKeyword.value, { clearCache: true });
+    }
   } catch (e) {
     // ignore
   }
@@ -1236,7 +1242,16 @@ const submitStandard = async () => {
     if (res.code === 200) {
       triggerSuccessToast('修改保存成功');
       standardModalVisible.value = false;
-      // 避免保存后自动触发一次搜索，必要时由用户手动刷新
+      // 编辑完成后刷新标准列表，重新获取所有fileId和信息
+      const oldStandardNo = standardForm.standard_no;
+      await refreshStandardList();
+      // 清除该标准的缓存，确保获取最新的fileId
+      if (oldStandardNo && standardNoListRef.value) {
+        standardNoListRef.value.invalidateDetailCache?.(oldStandardNo);
+      }
+      // 重置编辑状态
+      isEditingStandard.value = false;
+      currentStandardId.value = null;
     } else {
       alert('修改失败：' + (res.message || '未知错误'));
     }
