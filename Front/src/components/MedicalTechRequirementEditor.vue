@@ -43,10 +43,10 @@
               <el-input 
                 v-model="newStandard" 
                 placeholder="输入标准号，如 GB 15810-2019"
-                @keyup.enter="addStandard"
+                @keyup.enter="confirmStandard"
               />
-              <el-button type="primary" @click="addStandard" icon="el-icon-plus">
-                添加
+              <el-button type="primary" @click="confirmStandard" icon="el-icon-check">
+                确认
               </el-button>
             </div>
             <div class="selected-standards">
@@ -60,6 +60,15 @@
                 {{ standard }}
               </el-tag>
             </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">标准信息：</label>
+            <el-input 
+              v-model="productInfo.standardInfo" 
+              type="textarea"
+              :rows="5"
+              placeholder="标准信息将显示在这里"
+            />
           </div>
         </div>
       </div>
@@ -90,7 +99,7 @@
               </el-select>
               <el-input 
                 v-model="indicator.title" 
-                placeholder="指标标题"
+                placeholder="性能指标标题"
                 class="item-title"
               />
               <el-button 
@@ -192,7 +201,6 @@
       <div class="section-card">
         <div class="section-header">
           <h3><i class="el-icon-document"></i> 术语</h3>
-        </div>
         <div class="section-content">
           <div 
             v-for="(term, index) in terms" 
@@ -233,7 +241,6 @@
               />
             </div>
           </div>
-          <div class="add-button-container">
             <el-dropdown @command="addTermWithLevel">
               <el-button type="primary" plain icon="el-icon-plus">
                 添加术语<i class="el-icon-arrow-down el-icon--right"></i>
@@ -268,7 +275,6 @@
                 v-model="appendix.headingLevel" 
                 placeholder="请选择标题级别"
                 class="heading-level-select"
-                @change="updateAppendixNumbers"
               >
                 <el-option label="一级标题" :value="1"></el-option>
                 <el-option label="二级标题" :value="2"></el-option>
@@ -304,7 +310,6 @@
                 <el-dropdown-menu>
                   <el-dropdown-item command="1">一级标题</el-dropdown-item>
                   <el-dropdown-item command="2">二级标题</el-dropdown-item>
-                  <el-dropdown-item command="3">三级标题</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -341,12 +346,13 @@ export default {
     }
   },
   setup(props) {
-    const productInfo = ref({
-      requirementNo: '',
-      name: '',
-      modelSpecification: '',
-      standards: []
-    })
+const productInfo = ref({
+  requirementNo: '',
+  name: '',
+  modelSpecification: '',
+  standards: [],
+  standardInfo: '' // 添加标准信息字段
+})
 
     const newStandard = ref('')
 
@@ -754,6 +760,7 @@ const exportToWord = async () => {
       throw new Error('产品名称不能为空');
     }
 
+    productInfo.value.modelSpecification= productInfo.value.standardInfo;
     // 构造导出的数据
     const exportData = {
       productInfo: productInfo.value,
@@ -803,6 +810,92 @@ const exportToWord = async () => {
     ElMessage.error(error.message || '导出失败，请重试')
   }
 }
+    // 确认标准并获取信息
+    const confirmStandard = async () => {
+      if (newStandard.value.trim()) {
+        try {
+          const response = await request({
+            url: '/api/getTechinfo',
+            method: 'GET',
+            params: {
+              standard_no: newStandard.value.trim()
+            }
+          })
+          
+          if (response.code === 200) {
+            // 将标准添加到已选标准列表
+            productInfo.value.standards.push(newStandard.value.trim())
+            newStandard.value = ''
+            
+ // 将标准添加到已选标准列表
+        productInfo.value.standards.push(newStandard.value.trim())
+        newStandard.value = ''
+        
+        console.log('info', response.standardInfo)
+        // 处理标准信息
+        if (response.standardInfo) {
+          // 将standardInfo中的内容追加到标准信息输入框
+          console.log('Received:', response.standardInfo)
+          if (productInfo.value.standardInfo) {
+            // 如果已有内容，先添加分隔符
+            productInfo.value.standardInfo += '\n\n' + '='.repeat(50) + '\n\n'
+          }
+          
+          // 英文到中文的字段名映射表
+          const fieldMapping = {
+            implement_date: '实施日期',
+            standard_name: '标准名称',
+            iso_standard_ref: '国际标准参考',
+            publish_date: '发布日期',
+            standard_no: '标准编号',
+            standard_status: '标准状态',
+            standard_type: '标准类型',
+            standard_category: '标准类别',
+            standard_level: '标准级别',
+            standard_scope: '标准范围',
+            standard_committee: '标准委员会',
+            standard_agency: '标准机构',
+            english_name: '英文名称',
+          }
+          
+          // 直接处理单个对象（不再使用forEach）
+          // 将对象转换为字符串格式显示
+          for (const [key, value] of Object.entries(response.standardInfo)) {
+            // 使用映射表转换字段名，如果没有映射则使用原英文名称
+            const chineseFieldName = fieldMapping[key] || key;
+            productInfo.value.standardInfo += `${chineseFieldName}: ${value}\n`
+          }
+        }
+        
+            
+            // 处理术语定义
+            if (response.termDefinitions && response.termDefinitions.length > 0) {
+              // 清空现有的术语
+              terms.value = []
+              
+              // 将termDefinitions中的内容赋值到术语输入框
+              response.termDefinitions.forEach((termDef, index) => {
+                terms.value.push({
+                  title: "4."+(index+1)+"."+termDef.term_name,
+                  content: termDef.definition,
+                  headingLevel: 1
+                })
+                
+              })
+            }
+            
+            ElMessage.success('标准查询成功')
+          } else {
+            ElMessage.error(response.message || '查询失败')
+          }
+        } catch (error) {
+          console.error('查询标准信息失败:', error)
+          ElMessage.error('查询失败，请检查网络连接或标准编号是否正确')
+        }
+      } else {
+        ElMessage.warning('请输入标准号')
+      }
+    }
     // 重置表单
     const resetForm = () => {
       ElMessageBox.confirm('确定要重置表单吗？所有未保存的内容将会丢失。', '提示', {
@@ -871,6 +964,7 @@ const exportToWord = async () => {
       addStandard,
       removeStandard,
       hasEditPermission,
+      confirmStandard,
       addStandard,
       removeStandard,
       addIndicator,

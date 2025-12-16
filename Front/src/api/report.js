@@ -91,16 +91,21 @@ export const uploadExcel = (formData) => {
   })
 };
 /**
- * 导出实验室人员表格、表3、操作规程表
- * @param {Object} params 请求参数
- * @param {number} params.fileId 文件ID
- * @param {Array<string>} params.projectNos 项目编号列表
+ * 导出指定文件的所有项目字段（新接口）
+ * @param {string} fileId
+ 文件ID
+ * @param {Array} projectNos
+ 项目编号列表
  */
-export const exportNewTables = (params) => {
+export const exportAllFieldsByFile = (fileId, projectNos) => {
   return request({
     url: '/newfeature/inspection/export/table',
     method: 'post',
-    data: params,
+    data: {
+      fileId: fileId,
+      projectNos:
+ projectNos
+    },
     responseType: 'blob' // 接收文件流（Excel）
   });
 };
