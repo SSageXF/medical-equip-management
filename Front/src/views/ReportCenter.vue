@@ -353,17 +353,36 @@ const toggleSelectAll = (standard) => {
 
 // ---------------- 核心业务逻辑 ----------------
 // 获取项目数据
+// 获取项目数据
 const fetchProjects = async () => {
   try {
     loading.value = true;
     const res = await getProjectList();
     
+    // 添加调试信息
+    console.log('API返回原始数据:', res);
+    
     if (res.code === 200) {
+      // 检查返回数据是否为数组
+      if (!Array.isArray(res.data)) {
+        console.error('API返回的数据不是数组:', res.data);
+        error.value = '数据格式错误，无法处理';
+        return;
+      }
+      
+      // 检查数据中是否有预期的字段
+      if (res.data.length > 0) {
+        console.log('第一个项目数据:', res.data[0]);
+      }
+      
       standards.value = groupProjectByFileId(res.data);
       standards.value.forEach(item => {
         item.showItems = false;
         item.isExpanded = false;
       });
+      
+      // 检查处理后的数据
+      console.log('处理后的standards:', standards.value);
     } else {
       error.value = res.message || '获取数据失败';
     }
@@ -374,7 +393,6 @@ const fetchProjects = async () => {
     loading.value = false;
   }
 };
-
 
 // 确认导出
 const confirmExport = async () => {
@@ -564,25 +582,59 @@ const closeExportModal = () => {
 // ---------------- 工具函数（数据分组） ----------------
 const groupProjectByFileId = (data) => {
   const groupMap = {};
+  
+  // 处理空数据情况
+  if (!Array.isArray(data) || data.length === 0) {
+    console.warn('没有可处理的数据');
+    return [];
+  }
+  
   data.forEach(item => {
-    if (!groupMap[item.fileId]) {
-      groupMap[item.fileId] = {
-        fileId: item.fileId,
-        standard_no: item.standardNo,
-        standard_name: item.standardName,
-        import_time: item.importTime,
+    // 确保item是对象
+    if (!item || typeof item !== 'object') {
+      console.warn('跳过无效数据项:', item);
+      return;
+    }
+    
+    // 处理不同的字段命名方式
+    const fileId = item.fileId || item.file_id;
+    const standardNo = item.standardNo || item.standard_no;
+    const standardName = item.standardName || item.standard_name;
+    const importTime = item.importTime || item.import_time;
+    const projectNo = item.projectNo || item.project_no;
+    const projectName = item.projectName || item.project_name;
+    const projectRequirement = item.projectRequirement || item.project_requirement;
+    const equipment = item.equipment || item.equipment_name || '';
+    const projectMethod = item.projectMethod || item.project_method;
+    const note = item.note || item.attention || item.remark || ''; // 注意事项
+    
+    // 确保必要字段存在
+    if (!fileId || !standardNo || !projectNo) {
+      console.warn('跳过缺少必要字段的项目:', item);
+      return;
+    }
+    
+    if (!groupMap[fileId]) {
+      groupMap[fileId] = {
+        fileId: fileId,
+        standard_no: standardNo,
+        standard_name: standardName,
+        import_time: importTime,
         items: [],
         showItems: false
       };
     }
-    groupMap[item.fileId].items.push({
-      projectNo: item.projectNo,
-      projectName: item.projectName,
-      projectRequirement: item.projectRequirement,
-      equipment: item.equipment || '',
-      projectMethod: item.projectMethod
+    
+    groupMap[fileId].items.push({
+      projectNo: projectNo,
+      projectName: projectName,
+      projectRequirement: projectRequirement,
+      equipment: equipment,
+      projectMethod: projectMethod,
+      note: note // 注意事项
     });
   });
+  
   return Object.values(groupMap);
 };
 
