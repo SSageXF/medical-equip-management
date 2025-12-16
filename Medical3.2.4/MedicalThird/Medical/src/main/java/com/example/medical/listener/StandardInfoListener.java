@@ -58,7 +58,7 @@ public class StandardInfoListener implements ReadListener<ExcelStandardInfo> {
                 standardInfo.setImplementDate(dataMap.get("实施日期"));
 
                 // 设置创建时间
-                standardInfo.setCreateTime(new java.util.Date());
+                standardInfo.setCreateTime(new Date());
 
                 // 调试：打印要保存的数据
                 log.info("准备保存的标准信息: {}", standardInfo);
