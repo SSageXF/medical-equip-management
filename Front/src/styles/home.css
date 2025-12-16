@@ -810,6 +810,7 @@
 .result-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed; /* 让表格列占满宽度 */
 }
 
 .result-table th {
@@ -821,11 +822,18 @@
   font-size: 14px;
 }
 
+.result-table th:nth-child(1) { width: 20%; } /* 用户名 */
+.result-table th:nth-child(2) { width: 20%; } /* 用户ID */
+.result-table th:nth-child(3) { width: 20%; } /* 角色 */
+.result-table th:nth-child(4) { width: 40%; } /* 操作 */
+
 .result-table td {
   padding: 16px;
   border-bottom: 1px solid #f0f0f0;
   color: #1f1f1f;
   font-size: 14px;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 .result-table tr:last-child td {
@@ -841,7 +849,22 @@
   height: 32px;
   padding: 0 16px;
   font-size: 13px;
-  margin-right: 8px;
+  margin-right: 10px;
+  border-radius: var(--shape-corner-full); /* 圆角胶囊样式 */
+}
+
+/* 确保所有按钮类型都有圆角 */
+.btn.change-btn {
+  border-radius: var(--shape-corner-full);
+}
+
+/* 账户管理表格操作列：拉开按钮间距，避免拥挤 */
+.admin-table .result-table td:last-child {
+  display: flex;
+  align-items: center;
+  gap: 16px; /* 增加按钮间距 */
+  padding-right: 24px;
+  flex-wrap: wrap; /* 如果空间不够可以换行 */
 }
 
 /* Status Badges */
@@ -1029,11 +1052,15 @@
   padding: 8px;
   border-radius: 16px;
   margin-bottom: 24px;
+  /* 放大内部元素间距，缓解左侧拥挤感 */
+  gap: 18px !important;
 }
 .admin-toolbar .search-input {
   height: 40px;
   border-bottom: none;
   background: transparent;
+  /* 固定宽度并预留右侧空间，避免紧贴按钮 */
+  flex: 0 0 260px;
 }
 
 /* Close Button - Transparent & Clean */

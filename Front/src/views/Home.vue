@@ -487,9 +487,8 @@
           <h2 class="page-title">系统管理 - 账户管理</h2>
           <div class="admin-toolbar" style="display:flex;align-items:center;gap:12px;">
             <input v-model="adminSearch" placeholder="请输入用户名搜索" class="search-input" />
-
-            <button class="btn view-all-btn" @click="() => { adminSearch=''; loadUsers(); }">查看所有账号</button>
             <div style="flex:1"></div>
+            <button class="btn view-all-btn" @click="() => { adminSearch=''; loadUsers(); }">查看所有账号</button>
             <button class="btn primary" @click="openAddModal">新增账号</button>
           </div>
 
@@ -755,11 +754,33 @@ const standardSearchLoading = ref(false);
 const handleStandardSearch = async () => {
   standardSearchLoading.value = true;
   try {
-    await standardNoListRef.value?.fetchStandardNoList?.(standardSearchKeyword.value);
+    // 搜索时强制刷新，避免后端重新上传导致 fileId 变化但前端仍使用旧值
+    if (standardNoListRef.value?.refresh) {
+      await standardNoListRef.value.refresh(standardSearchKeyword.value)
+    } else {
+      await standardNoListRef.value?.fetchStandardNoList?.(standardSearchKeyword.value, { clearCache: true })
+      await standardNoListRef.value?.hydrateCurrentPageDetails?.()
+    }
   } finally {
     standardSearchLoading.value = false;
   }
 };
+
+const resolveLatestStandard = async (item) => {
+  const standardNo = item?.standard_no ?? item?.standardNo
+  if (!standardNo) return item
+  try {
+    const res = await searchStandards(standardNo)
+    if (res?.code === 200 && res?.data) {
+      const data = res.data
+      const fileId = data?.fileId ?? data?.id
+      return { ...item, ...data, fileId: fileId ?? item?.fileId ?? item?.id }
+    }
+  } catch (e) {
+    // ignore
+  }
+  return item
+}
 // 添加设备使用相关状态
 const equipmentModalVisible = ref(false)
 const currentEquipmentRecord = ref(null)
@@ -994,7 +1015,8 @@ const handleViewDetail = async (keyOrItem) => {
     return;
   }
 
-  const fileId = item.fileId ?? item.id;
+  const latest = await resolveLatestStandard(item)
+  const fileId = latest.fileId ?? latest.id;
   if (fileId == null || fileId === '') {
     alert('无法获取文件ID(fileId)，无法查看详情');
     return;
@@ -1003,7 +1025,7 @@ const handleViewDetail = async (keyOrItem) => {
   // 打开模态
   detailModalVisible.value = true;
   detailLoading.value = true;
-  detailData.value = { standard_no: item.standard_no || String(key) }; // 临时显示标题
+  detailData.value = { standard_no: latest.standard_no || item.standard_no || '预览' }; // 临时显示标题
   
   try {
     // 调用后端接口获取 Excel 流
@@ -1075,14 +1097,15 @@ const handleEdit = async (item) => {
     alert('未找到要编辑的标准');
     return;
   }
-  currentStandardId.value = item.fileId ?? item.id; // 保存 fileId（兼容旧字段）
+  const latest = await resolveLatestStandard(item)
+  currentStandardId.value = latest.fileId ?? latest.id; // 保存最新 fileId
   if (currentStandardId.value == null || currentStandardId.value === '') {
     alert('无法获取文件ID(fileId)，无法编辑');
     return;
   }
   isEditingStandard.value = true;
-  standardForm.standard_no = item.standard_no || '';
-  standardForm.standard_name = item.standard_name || '';
+  standardForm.standard_no = latest.standard_no || item.standard_no || '';
+  standardForm.standard_name = latest.standard_name || item.standard_name || '';
   
   standardModalVisible.value = true;
 
@@ -1251,11 +1274,11 @@ const submitStandard = async () => {
       standardModalVisible.value = false;
       // 编辑完成后刷新标准列表，重新获取所有fileId和信息
       const oldStandardNo = standardForm.standard_no;
-      await refreshStandardList();
-      // 清除该标准的缓存，确保获取最新的fileId
+      // 先清除该标准缓存，再整体刷新（确保新 fileId 被拉取到）
       if (oldStandardNo && standardNoListRef.value) {
         standardNoListRef.value.invalidateDetailCache?.(oldStandardNo);
       }
+      await refreshStandardList();
       // 重置编辑状态
       isEditingStandard.value = false;
       currentStandardId.value = null;
