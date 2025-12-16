@@ -141,7 +141,7 @@
                     v-model="exportMode"
                     value="selected"
                   >
-                  导出选中字段（原有方式）
+                  自定义表格
                 </label>
                 <label class="mode-radio">
                   <input 
@@ -149,7 +149,7 @@
                     v-model="exportMode"
                     value="all"
                   >
-                  导出所有字段（新方式）
+                  操作规程表
                 </label>
               </div>
             </div>
@@ -171,9 +171,7 @@
             <div class="form-group" v-if="exportMode === 'all'">
               <div class="export-info">
                 <p><strong>新导出方式说明：</strong></p>
-                <p>• 将导出选中项目的所有字段</p>
-                <p>• 每个文件单独导出，包含该文件下所有选中项目</p>
-                <p>• 导出文件将包含完整的项目信息</p>
+                <p>• 本表格是实验室人员导出表格</p>
               </div>
             </div>
           </div>
