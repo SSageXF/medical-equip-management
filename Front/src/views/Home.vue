@@ -443,10 +443,7 @@
             </form>
           </div>
         </div>
-        <div v-if="currentView === 'product'" class="content-product">产品技术要求（待实现）</div>
-        <div v-if="currentView === 'report'" class="content-report">
-          <ReportCenter />
-        </div>
+        
         
         <!-- 报错处理页面（数据输入员专用，全屏展示） -->
         <div v-if="currentView === 'error'" class="content-error">

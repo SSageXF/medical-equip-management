@@ -232,7 +232,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, watch } from 'vue';
 import { getProjectList, exportSelectedProjects, exportExcel, deleteFile, uploadExcel, exportNewTables } from '@/api/report';
 // 导入Excel工具函数
 import { transformLuckyToExcel, downloadFile } from '@/utils/excelHelper';
@@ -248,6 +248,17 @@ const error = ref('');
 const exportModalVisible = ref(false);
 const exportName = ref('报表导出_' + new Date().toLocaleDateString());
 
+// 2. 定义allFields和selectedFields变量
+const allFields = ref([
+  { label: '项目编号', value: '项目编号' },
+  { label: '项目名称', value: '项目名称' },
+  { label: '项目要求', value: '项目要求' },
+  { label: '使用设备', value: '使用设备' },
+  { label: '项目方法', value: '项目方法' },
+  { label: '标准编号', value: '标准编号' },
+  { label: '标准名称', value: '标准名称' }
+]);
+const selectedFields = ref(['项目编号', '项目名称', '项目要求', '使用设备', '项目方法', '标准编号', '标准名称']);
 
 // 导出类型选项
 const exportTypes = ref([
@@ -255,6 +266,7 @@ const exportTypes = ref([
   { label: '设备管理人员表格', value: 'equipmentPersonnel' },
   { label: '实验室人员表格', value: 'labPersonnel' }
 ]);
+
 const selectedExportType = ref('qualityPersonnel');
 // 根据导出类型自动设置默认字段
 watch(selectedExportType, (newType) => {
