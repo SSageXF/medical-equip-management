@@ -130,6 +130,17 @@
                 placeholder="请输入导出文件名称"
                 maxlength="50"
               >
+              <label>导出类型</label>
+                <div class="export-type-selection">
+                  <label v-for="type in exportTypes" :key="type.value" class="type-radio">
+                    <input 
+                      type="radio" 
+                      v-model="selectedExportType"
+                      :value="type.value"
+                    >
+                    {{ type.label }}
+                  </label>
+                </div>
             </div>
             <div class="form-group">
               <label>选择导出字段</label>
@@ -222,10 +233,10 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue';
-// 导入接口
-import { getProjectList, exportSelectedProjects, exportExcel, deleteFile, uploadExcel } from '@/api/report';
+import { getProjectList, exportSelectedProjects, exportExcel, deleteFile, uploadExcel, exportNewTables } from '@/api/report';
 // 导入Excel工具函数
 import { transformLuckyToExcel, downloadFile } from '@/utils/excelHelper';
+
 
 // 基础状态
 const standards = ref([]);
@@ -246,6 +257,15 @@ const allFields = ref([
   { label: '标准名称', value: '标准名称' }
 ]);
 const selectedFields = ref(['项目编号', '项目名称', '项目要求', '使用设备', '项目方法', '标准编号', '标准名称']);
+
+// 导出类型选项
+const exportTypes = ref([
+  { label: '标准导出', value: 'standard' },
+  { label: '实验室人员表格', value: 'labPersonnel' },
+  { label: '表3', value: 'table3' },
+  { label: '操作规程表', value: 'operationProcedure' }
+]);
+const selectedExportType = ref('standard');
 
 // Excel预览编辑相关状态
 const previewModalVisible = ref(false);
@@ -334,6 +354,7 @@ const fetchProjects = async () => {
   }
 };
 
+
 // 确认导出
 const confirmExport = async () => {
   if (selectedProjects.value.length === 0) {
@@ -342,28 +363,40 @@ const confirmExport = async () => {
   }
 
   try {
-    // 构建新的请求数据结构
+      // 处理新类型导出
+      if (selectedExportType.value !== 'standard') {
+        // 构建新接口请求参数
+        const exportParams = {
+          fileId: selectedProjects.value[0].fileId, // 假设所有选中项目属于同一文件
+          projectNos: selectedProjects.value.map(project => project.projectNo)
+        };
+        
+        const blob = await exportNewTables(exportParams);
+        downloadFile(blob, exportName.value);
+      } else {
+        // 原有导出逻辑
         const exportData = [];
         selectedProjects.value.forEach(project => {
           selectedFields.value.forEach(field => {
             exportData.push({
               fileId: project.fileId,
               projectNo: project.projectNo,
-              fieldName: field
+              fieldName:
+   field
             });
           });
         });
-    const blob = await exportSelectedProjects(exportData);
-    
-    downloadFile(blob, exportName.value);
-    
-    closeExportModal();
-    selectedProjects.value = [];
-  } catch (err) {
-    const errMsg = err.response?.data?.message || err.message || '未知错误';
-    alert(`导出失败: ${errMsg}`);
-    console.error('导出失败：', err);
-  }
+        const blob = await exportSelectedProjects(exportData);
+        downloadFile(blob, exportName.value);
+      }
+      
+      closeExportModal();
+      selectedProjects.value = [];
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message || '未知错误';
+      alert(`导出失败: ${errMsg}`);
+      console.error('导出失败：', err);
+    }
 };
 
 // ---------------- 新增：所选数据预览逻辑 ----------------
@@ -1082,6 +1115,22 @@ onMounted(() => {
 .btn.export:hover:not(:disabled) {
   background: #0a4fb8;
   box-shadow: 0 2px 8px rgba(11, 87, 208, 0.3);
+}
+/* 导出类型选择样式 */
+.export-type-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.type-radio {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.type-radio input {
+  margin-right: 8px;
 }
 
 /* 响应式适配 */

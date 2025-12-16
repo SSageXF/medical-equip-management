@@ -90,3 +90,17 @@ export const uploadExcel = (formData) => {
     return { code: 200, message: res?.message || '上传成功', data: res?.data ?? res }
   })
 };
+/**
+ * 导出实验室人员表格、表3、操作规程表
+ * @param {Object} params 请求参数
+ * @param {number} params.fileId 文件ID
+ * @param {Array<string>} params.projectNos 项目编号列表
+ */
+export const exportNewTables = (params) => {
+  return request({
+    url: '/newfeature/inspection/export/table',
+    method: 'post',
+    data: params,
+    responseType: 'blob' // 接收文件流（Excel）
+  });
+};
