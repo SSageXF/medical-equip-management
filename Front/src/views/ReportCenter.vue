@@ -247,25 +247,34 @@ const error = ref('');
 // 导出相关状态
 const exportModalVisible = ref(false);
 const exportName = ref('报表导出_' + new Date().toLocaleDateString());
-const allFields = ref([
-  { label: '项目编号', value: '项目编号' },  // 修改：value改为中文
-  { label: '项目名称', value: '项目名称' },
-  { label: '项目要求', value: '项目要求' },
-  { label: '使用设备', value: '使用设备' },
-  { label: '项目方法', value: '项目方法' },
-  { label: '标准编号', value: '标准编号' },
-  { label: '标准名称', value: '标准名称' }
-]);
-const selectedFields = ref(['项目编号', '项目名称', '项目要求', '使用设备', '项目方法', '标准编号', '标准名称']);
+
 
 // 导出类型选项
 const exportTypes = ref([
-  { label: '标准导出', value: 'standard' },
-  { label: '实验室人员表格', value: 'labPersonnel' },
-  { label: '表3', value: 'table3' },
-  { label: '操作规程表', value: 'operationProcedure' }
+  { label: '质管人员表格', value: 'qualityPersonnel' },
+  { label: '设备管理人员表格', value: 'equipmentPersonnel' },
+  { label: '实验室人员表格', value: 'labPersonnel' }
 ]);
-const selectedExportType = ref('standard');
+const selectedExportType = ref('qualityPersonnel');
+// 根据导出类型自动设置默认字段
+watch(selectedExportType, (newType) => {
+  switch (newType) {
+    case 'qualityPersonnel':
+      // 质管人员表格字段：项目名称、标准编号、项目条款
+      selectedFields.value = ['项目名称', '标准编号', '项目编号']; // 项目条款对应项目编号
+      break;
+    case 'equipmentPersonnel':
+      // 设备管理人员表格字段：项目名称、标准名称、标准编号、项目条款、使用设备
+      selectedFields.value = ['项目名称', '标准名称', '标准编号', '项目编号', '使用设备']; // 项目条款对应项目编号
+      break;
+    case 'labPersonnel':
+      // 实验室人员表格字段：标准编号、标准名称、项目条款、项目名称、项目要求、使用设备、项目方法
+      selectedFields.value = ['标准编号', '标准名称', '项目编号', '项目名称', '项目要求', '使用设备', '项目方法']; // 项目条款对应项目编号
+      break;
+    default:
+      selectedFields.value = ['项目编号', '项目名称', '项目要求', '使用设备', '项目方法', '标准编号', '标准名称'];
+  }
+}, { immediate: true });
 
 // Excel预览编辑相关状态
 const previewModalVisible = ref(false);
@@ -363,8 +372,8 @@ const confirmExport = async () => {
   }
 
   try {
-      // 处理新类型导出
-      if (selectedExportType.value !== 'standard') {
+      // 处理实验室人员表格导出（使用新接口）
+      if (selectedExportType.value === 'labPersonnel') {
         // 构建新接口请求参数
         const exportParams = {
           fileId: selectedProjects.value[0].fileId, // 假设所有选中项目属于同一文件
@@ -374,7 +383,7 @@ const confirmExport = async () => {
         const blob = await exportNewTables(exportParams);
         downloadFile(blob, exportName.value);
       } else {
-        // 原有导出逻辑
+        // 质管人员和设备管理人员表格导出（使用原有接口）
         const exportData = [];
         selectedProjects.value.forEach(project => {
           selectedFields.value.forEach(field => {
