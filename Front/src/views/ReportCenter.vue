@@ -131,7 +131,30 @@
                 maxlength="50"
               >
             </div>
+            <!-- 新增：导出方式选择 -->
             <div class="form-group">
+              <label>导出方式</label>
+              <div class="export-mode-selection">
+                <label class="mode-radio">
+                  <input 
+                    type="radio" 
+                    v-model="exportMode"
+                    value="selected"
+                  >
+                  导出选中字段（原有方式）
+                </label>
+                <label class="mode-radio">
+                  <input 
+                    type="radio" 
+                    v-model="exportMode"
+                    value="all"
+                  >
+                  导出所有字段（新方式）
+                </label>
+              </div>
+            </div>
+            <!-- 原有字段选择，只在选中字段模式下显示 -->
+            <div class="form-group" v-if="exportMode === 'selected'">
               <label>选择导出字段</label>
               <div class="fields-selection">
                 <label v-for="field in allFields" :key="field.value" class="field-checkbox">
@@ -142,6 +165,15 @@
                   >
                   {{ field.label }}
                 </label>
+              </div>
+            </div>
+            <!-- 新增：新导出方式说明 -->
+            <div class="form-group" v-if="exportMode === 'all'">
+              <div class="export-info">
+                <p><strong>新导出方式说明：</strong></p>
+                <p>• 将导出选中项目的所有字段</p>
+                <p>• 每个文件单独导出，包含该文件下所有选中项目</p>
+                <p>• 导出文件将包含完整的项目信息</p>
               </div>
             </div>
           </div>
@@ -223,7 +255,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 // 导入接口
-import { getProjectList, exportSelectedProjects, exportExcel, deleteFile, uploadExcel } from '@/api/report';
+import { getProjectList, exportSelectedProjects, exportExcel, deleteFile, uploadExcel, exportAllFieldsByFile } from '@/api/report';
 // 导入Excel工具函数
 import { transformLuckyToExcel, downloadFile } from '@/utils/excelHelper';
 
@@ -246,6 +278,8 @@ const allFields = ref([
   { label: '标准名称', value: '标准名称' }
 ]);
 const selectedFields = ref(['项目编号', '项目名称', '项目要求', '使用设备', '项目方法', '标准编号', '标准名称']);
+// 新增：导出方式选择
+const exportMode = ref('selected'); 
 
 // Excel预览编辑相关状态
 const previewModalVisible = ref(false);
@@ -315,9 +349,23 @@ const toggleSelectAll = (standard) => {
 const fetchProjects = async () => {
   try {
     loading.value = true;
+    error.value = ''; // 清空之前的错误信息
     const res = await getProjectList();
     
     if (res.code === 200) {
+      // 增强数据验证
+      if (!res.data || !Array.isArray(res.data)) {
+        error.value = '服务器返回数据格式异常';
+        standards.value = [];
+        return;
+      }
+      
+      if (res.data.length === 0) {
+        error.value = '暂无报表数据';
+        standards.value = [];
+        return;
+      }
+      
       standards.value = groupProjectByFileId(res.data);
       standards.value.forEach(item => {
         item.showItems = false;
@@ -325,14 +373,17 @@ const fetchProjects = async () => {
       });
     } else {
       error.value = res.message || '获取数据失败';
+      standards.value = [];
     }
   } catch (err) {
     error.value = '网络错误，无法获取数据';
+    standards.value = [];
     console.error('获取项目数据失败：', err);
   } finally {
     loading.value = false;
   }
 };
+
 
 // 确认导出
 const confirmExport = async () => {
@@ -342,20 +393,45 @@ const confirmExport = async () => {
   }
 
   try {
-    // 构建新的请求数据结构
-        const exportData = [];
-        selectedProjects.value.forEach(project => {
-          selectedFields.value.forEach(field => {
-            exportData.push({
-              fileId: project.fileId,
-              projectNo: project.projectNo,
-              fieldName: field
-            });
+    if (exportMode.value === 'selected') {
+      // 原有导出方式：导出选中字段
+      const exportData = [];
+      selectedProjects.value.forEach(project => {
+        selectedFields.value.forEach(field => {
+          exportData.push({
+            fileId: project.fileId,
+            projectNo: project.projectNo,
+            fieldName:
+ field
           });
         });
-    const blob = await exportSelectedProjects(exportData);
-    
-    downloadFile(blob, exportName.value);
+      });
+      const blob = await exportSelectedProjects(exportData);
+      downloadFile(blob, exportName.value);
+    } else {
+      // 新导出方式：按文件分组，每个文件单独导出所有字段
+      
+      // 按fileId分组项目编号
+      const fileGroups = {};
+      selectedProjects.value.forEach(project => {
+        if (!fileGroups[project.fileId]) {
+          fileGroups[project.fileId] = [];
+        }
+        fileGroups[project.fileId].push(project.projectNo);
+      });
+      
+      // 为每个文件单独导出
+      for (const [fileId, projectNos] of Object.entries(fileGroups)) {
+        const blob = await exportAllFieldsByFile(fileId, projectNos);
+        // 获取文件名
+        const standard = standards.value.find(s => s.fileId === fileId);
+        const fileName =
+ standard 
+          ? `${standard.standard_no}_${exportName.value}`
+          : exportName.value;
+        downloadFile(blob, fileName);
+      }
+    }
     
     closeExportModal();
     selectedProjects.value = [];
@@ -517,27 +593,46 @@ const closeExportModal = () => {
 
 // ---------------- 工具函数（数据分组） ----------------
 const groupProjectByFileId = (data) => {
+  // 增强数据验证
+  if (!Array.isArray(data)) {
+    console.warn('groupProjectByFileId: 输入数据不是数组');
+    return [];
+  }
+  
   const groupMap = {};
   data.forEach(item => {
+    // 验证必要字段
+    if (!item || !item.fileId) {
+      console.warn('groupProjectByFileId: 跳过无效数据项', item);
+      return;
+    }
+    
     if (!groupMap[item.fileId]) {
       groupMap[item.fileId] = {
         fileId: item.fileId,
-        standard_no: item.standardNo,
-        standard_name: item.standardName,
-        import_time: item.importTime,
+        standard_no: item.standardNo || '未知标准',
+        standard_name: item.standardName || '未知名称',
+        import_time: item.importTime || '',
         items: [],
         showItems: false
       };
     }
-    groupMap[item.fileId].items.push({
-      projectNo: item.projectNo,
-      projectName: item.projectName,
-      projectRequirement: item.projectRequirement,
-      equipment: item.equipment || '',
-      projectMethod: item.projectMethod
-    });
+    
+    // 验证项目数据
+    if (item.projectNo) {
+      groupMap[item.fileId].items.push({
+        projectNo: item.projectNo,
+        projectName: item.projectName || '未知项目',
+        projectRequirement: item.projectRequirement || '',
+        equipment: item.equipment || '',
+        projectMethod: item.projectMethod || ''
+      });
+    }
   });
-  return Object.values(groupMap);
+  
+  const result = Object.values(groupMap);
+  console.log('分组后的标准数量:', result.length);
+  return result;
 };
 
 // ---------------- 初始化 ----------------
@@ -1108,5 +1203,38 @@ onMounted(() => {
     height: 92vh;
     max-height: 92vh;
   }
+}
+/* 新增样式 */
+.export-mode-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mode-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.mode-radio input[type="radio"] {
+  margin: 0;
+}
+
+.export-info {
+  background-color: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 4px;
+  padding: 12px;
+  font-size: 14px;
+}
+
+.export-info p {
+  margin: 4px 0;
+}
+
+.export-info strong {
+  color: #0369a1;
 }
 </style>

@@ -90,3 +90,22 @@ export const uploadExcel = (formData) => {
     return { code: 200, message: res?.message || '上传成功', data: res?.data ?? res }
   })
 };
+/**
+ * 导出指定文件的所有项目字段（新接口）
+ * @param {string} fileId
+ 文件ID
+ * @param {Array} projectNos
+ 项目编号列表
+ */
+export const exportAllFieldsByFile = (fileId, projectNos) => {
+  return request({
+    url: '/newfeature/inspection/export/table',
+    method: 'post',
+    data: {
+      fileId: fileId,
+      projectNos:
+ projectNos
+    },
+    responseType: 'blob' // 接收文件流（Excel）
+  });
+};

@@ -102,7 +102,11 @@
 
           <div v-if="currentView === 'wordExport'" class="content-word-export">
             <!-- 导入的WordExport组件 -->
+
+            <MedicalTechRequirementEditor />
+
             <WordExport />
+
           </div>
         <!-- 标准数据库区域 -->
         <div v-if="currentView === 'standard' && userInfo.role !== 1" class="content-standard">
@@ -728,6 +732,9 @@ import { addEquipmentUsage } from '@/api/equipment'
 import WordExport from '../components/WordExport.vue';
 import GetStandardNoList from '../components/GetStandardNoList.vue'
 import { ElMessage } from 'element-plus';
+
+import MedicalTechRequirementEditor from '../components/MedicalTechRequirementEditor.vue';
+
 const standardNoListRef = ref(null);
 const refreshStandardList = async () => {
   try {
