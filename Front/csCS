@@ -1,0 +1,24 @@
+*   [33m95925c1[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmaster[m[33m, [m[1;31morigin/master[m[33m, [m[1;31morigin/HEAD[m[33m)[m !5 界面美化和word查询导出功能 Merge pull request !5 from 康思源/kang
+[31m|[m[32m\[m  
+[31m|[m * [33me28c8ba[m 界面美化和word查询导出功能
+[31m|[m *   [33m0b37153[m[33m ([m[1;31morigin/zeng[m[33m)[m 保留界面美化+word导出功能
+[31m|[m [33m|[m[31m\[m  
+[31m|[m [33m|[m[31m/[m  
+[31m|[m[31m/[m[33m|[m   
+* [33m|[m [33m9f7819b[m[33m ([m[1;31morigin/csir[m[33m)[m update README.md.
+* [33m|[m   [33m3635061[m !3 修改了接口调用规范，同时改变了一些ui样式 Merge pull request !3 from 康思源/kang
+[35m|[m[36m\[m [33m\[m  
+[35m|[m * [33m|[m [33m2fea59a[m[33m ([m[1;31morigin/kang[m[33m)[m 修改了接口调用规范，同时改变了一些ui样式
+* [36m|[m [33m|[m [33m64e9db0[m !2 完成接口的修改，查看详情以及新增了excel在线修改功能，同时修改新增标准功能，改为上传excel文件；修改报错人员报错处理功能 Merge pull request !2 from 康思源/kang
+[1;31m|[m[36m\[m[36m|[m [33m|[m 
+[1;31m|[m * [33m|[m [33m9145402[m 完成接口的修改，查看详情以及新增了excel在线修改功能，同时修改新增标准功能，改为上传excel文件；修改报错人员报错处理功能
+[1;31m|[m * [33m|[m [33m36f53f9[m 完成接口的修改，查看详情以及新增了excel在线修改功能，同时修改新增标准功能，改为上传excel文件；修改报错人员报错处理功能
+[1;31m|[m[1;31m/[m [33m/[m  
+* [33m|[m   [33m50c093c[m !1 修改页面样式，并且模拟后端进行测试 Merge pull request !1 from 康思源/kang
+[1;33m|[m[1;34m\[m [33m\[m  
+[1;33m|[m * [33m|[m [33m27d80a3[m 修改页面样式，并且模拟后端进行测试
+[1;33m|[m[1;33m/[m [33m/[m  
+* [33m|[m [33md95dbc5[m Initial project setup
+* [33m|[m [33m8632390[m Initial commit
+ [33m/[m  
+* [33m723a93f[m 界面美化和word查询导出功能
