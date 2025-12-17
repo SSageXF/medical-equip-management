@@ -44,7 +44,7 @@ public interface InspectionExportMapper {
     );
 
     /**
-     * 查询附录原文（保持不变，与表结构匹配）
+     * 查询附录原文
      */
     @Select("<script>" +
             "SELECT appendix_content " +
@@ -60,4 +60,10 @@ public interface InspectionExportMapper {
             @Param("fileId") Long fileId,
             @Param("appendixCodes") List<String> appendixCodes
     );
+
+    /**
+     * 从试验方法表查询项目方法
+     */
+    @Select("SELECT test_method FROM excel_test_method WHERE file_id = #{fileId} AND project_no = #{projectNo}")
+    String selectTestMethod(@Param("fileId") Long fileId, @Param("projectNo") String projectNo);
 }

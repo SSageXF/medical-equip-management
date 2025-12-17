@@ -9,7 +9,8 @@ import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.UUID;
-
+import java.io.InputStream;
+import java.security.MessageDigest;
 public class FileUtils {
 
     private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("yyyy/MM/dd");
@@ -81,5 +82,20 @@ public class FileUtils {
         } catch (Exception e) {
             return false;
         }
+    }
+    public static String calculateFileMd5(InputStream inputStream) throws Exception {
+        MessageDigest md5 = MessageDigest.getInstance("MD5");
+        byte[] buffer = new byte[8192];
+        int length;
+        while ((length = inputStream.read(buffer)) != -1) {
+            md5.update(buffer, 0, length);
+        }
+        byte[] digest = md5.digest();
+        // 转换为16进制字符串
+        StringBuilder sb = new StringBuilder();
+        for (byte b : digest) {
+            sb.append(String.format("%02x", b));
+        }
+        return sb.toString();
     }
 }

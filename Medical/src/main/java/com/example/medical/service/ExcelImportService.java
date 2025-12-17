@@ -48,6 +48,16 @@ public class ExcelImportService {
     @Autowired
     private ExcelForewordMapper forewordMapper;
 
+    @Autowired
+    private ExcelTestMethodMapper testMethodMapper;
+    private boolean checkMd5Exists(String md5) {
+        if (md5 == null || md5.isEmpty()) {
+            return false;
+        }
+        // 假设ExcelFileRecordMapper中有查询MD5是否存在的方法
+        int count = fileRecordMapper.countByMd5(md5);
+        return count > 0;
+    }
     /**
      * 导入Excel文件
      */
@@ -62,6 +72,13 @@ public class ExcelImportService {
             if (!FileUtils.isExcelFile(file)) {
                 result.setSuccess(false);
                 result.setMessage("文件格式不正确，请上传Excel文件");
+                return result;
+            }
+            String md5 = FileUtils.calculateFileMd5(file.getInputStream());
+            fileRecord.setMd5(md5);
+            if (checkMd5Exists(md5)) {
+                result.setSuccess(false);
+                result.setMessage("文件已存在，无需重复导入");
                 return result;
             }
 
@@ -108,6 +125,9 @@ public class ExcelImportService {
                             break;
                         case "检验要求":
                             importInspectionRequirement(fileRecord.getId(), sheetName, tempFile, result);
+                            break;
+                        case "试验方法":
+                            importTestMethod(fileRecord.getId(), sheetName, tempFile, result);
                             break;
                         case "其他要求":
                             importOtherRequirement(fileRecord.getId(), sheetName, tempFile, result);
@@ -390,6 +410,107 @@ public class ExcelImportService {
         } catch (Exception e) {
             log.error("导入其他要求失败", e);
             throw new RuntimeException("导入其他要求失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 导入试验方法
+     */
+    private void importTestMethod(Long fileId, String sheetName,
+                                  File tempFile, ExcelImportResult result) {
+        try {
+            log.info("开始导入试验方法，fileId: {}, sheet: {}", fileId, sheetName);
+
+            // 先删除可能存在的旧数据
+            testMethodMapper.deleteByFileId(fileId);
+
+            // 1. 先直接读取数据调试
+            List<Map<Integer, String>> rawData = EasyExcel.read(tempFile)
+                    .sheet(sheetName)
+                    .headRowNumber(0)
+                    .doReadSync();
+
+            log.info("试验方法表直接读取到 {} 行数据", rawData.size());
+
+            // 打印前几行数据调试
+            int debugRows = Math.min(3, rawData.size());
+            for (int i = 0; i < debugRows; i++) {
+                Map<Integer, String> row = rawData.get(i);
+                String projectNo = row.get(0);
+                String projectName = row.get(1);
+                String testMethod = row.get(2);
+
+                log.info("试验方法第{}行: 编号={}, 名称={}, 方法长度={}",
+                        i,
+                        projectNo,
+                        projectName,
+                        testMethod != null ? testMethod.length() : 0);
+
+                if (i == 0) {
+                    // 检查是否是表头
+                    boolean isHeader = false;
+                    if (projectNo != null && (projectNo.contains("项目编号") || projectNo.contains("project_no"))) {
+                        isHeader = true;
+                    }
+                    if (projectName != null && (projectName.contains("项目名称") || projectName.contains("project_name"))) {
+                        isHeader = true;
+                    }
+                    if (testMethod != null && (testMethod.contains("试验方法") || testMethod.contains("test_method"))) {
+                        isHeader = true;
+                    }
+
+                    if (isHeader) {
+                        log.info("检测到表头，第一行将被跳过");
+                    }
+                }
+            }
+
+            // 2. 使用监听器解析
+            TestMethodListener listener = new TestMethodListener(fileId, sheetName);
+
+            EasyExcel.read(tempFile)
+                    .sheet(sheetName)
+                    .headRowNumber(0)
+                    .registerReadListener(listener)
+                    .doRead();
+
+            // 3. 获取解析结果
+            List<ExcelTestMethod> testMethods = listener.getTestMethods();
+            int validCount = listener.getValidRows();
+
+            log.info("试验方法解析结果: 总行数={}, 有效数据={}",
+                    listener.getTotalRows(), validCount);
+
+            if (validCount > 0) {
+                // 批量插入
+                int batchSize = 100; // 每批插入100条
+                int totalInserted = 0;
+
+                for (int i = 0; i < testMethods.size(); i += batchSize) {
+                    int endIndex = Math.min(i + batchSize, testMethods.size());
+                    List<ExcelTestMethod> batchList = testMethods.subList(i, endIndex);
+
+                    int inserted = testMethodMapper.batchInsert(batchList);
+                    totalInserted += inserted;
+
+                    log.debug("批量插入试验方法 {} - {} 条，成功 {} 条",
+                            i + 1, endIndex, inserted);
+                }
+
+                if (totalInserted > 0) {
+                    result.addImportCount("试验方法", totalInserted);
+                    log.info("导入试验方法完成，共导入 {} 条数据", totalInserted);
+                } else {
+                    log.error("导入试验方法失败，数据库插入返回0");
+                    result.addImportCount("试验方法", 0);
+                }
+            } else {
+                log.warn("试验方法sheet未找到有效数据");
+                result.addImportCount("试验方法", 0);
+            }
+        } catch (Exception e) {
+            log.error("导入试验方法失败", e);
+            throw new RuntimeException("导入试验方法失败: " + e.getMessage(), e);
         }
     }
 

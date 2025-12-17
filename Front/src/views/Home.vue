@@ -126,33 +126,65 @@
             </button>
             <button v-if="userInfo.role === 2" class="btn primary new-standard" @click="openNewStandard">新增标准</button>
           </div>
-          <!-- 新增：使用设备模态框 -->
-          <div v-if="equipmentModalVisible" class="modal-overlay">
-            <div class="modal-content">
-              <div class="modal-header">
-                <h3>更改使用设备</h3>
-                <button class="close-btn" @click="closeEquipmentModal">×</button>
-              </div>
-              <div class="modal-body">
-                <div class="form-group">
-                  <label>文件ID:</label>
-                  <input type="text" v-model="equipmentForm.fileId" readonly class="form-input">
-                </div>
-                <div class="form-group">
-                  <label>检验项目编号:</label>
-                  <input type="text" v-model="equipmentForm.projectNo" placeholder="请输入检验项目编号" class="form-input">
-                </div>
-                <div class="form-group">
-                  <label>使用设备描述:</label>
-                  <textarea v-model="equipmentForm.useEquipment" placeholder="请输入使用设备描述，如：电子血压计、血糖仪" class="form-textarea" rows="3"></textarea>
-                </div>
-              </div>
-              <div class="modal-footer">
-                <button class="btn secondary" @click="closeEquipmentModal">取消</button>
-                <button class="btn primary" @click="saveEquipmentUsage" :disabled="isSavingEquipment">保存</button>
-              </div>
-            </div>
-          </div>
+          <!-- 新增：使用设备模态框（修改为左右分栏布局） -->
+                    <div v-if="equipmentModalVisible" class="modal-overlay">
+                      <div class="modal-window modal-split-layout">
+                        <div class="modal-header">
+                          <h3>更改使用设备 - {{ currentEquipmentRecord?.standard_no || '设备信息' }}</h3>
+                          <button class="close-btn" @click="closeEquipmentModal">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                          </button>
+                        </div>
+                        <div class="modal-body split-body">
+                          <!-- Left: Excel Preview -->
+                          <div class="preview-pane">
+                            <div v-if="equipmentLoading" class="loading-container">
+                              <svg class="spin" width="32" height="32" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#0b57d0" stroke-width="3" stroke-dasharray="31.4 31.4" stroke-linecap="round"/></svg>
+                              <span>正在加载标准文件...</span>
+                            </div>
+                            <div v-else style="flex: 1; position: relative; width: 100%; height: 100%;">
+                              <div id="luckysheet-equipment-preview" style="margin:0px;padding:0px;position:absolute;width:100%;height:100%;left: 0px;top: 0px;"></div>
+                            </div>
+                          </div>
+                          
+                          <!-- Right: Equipment Form -->
+                          <div class="form-pane">
+                            <div class="form-header">
+                              <h4>填写设备使用信息</h4>
+                              <p class="form-desc">请对照左侧标准文件，填写设备使用相关信息。</p>
+                            </div>
+                            
+                            <div class="form-group">
+                              <label class="form-label">文件ID</label>
+                              <input v-model="equipmentForm.fileId" class="form-input" readonly disabled />
+                            </div>
+          
+                            <div class="form-group">
+                              <label class="form-label">检验项目编号</label>
+                              <input v-model="equipmentForm.projectNo" class="form-input" placeholder="请输入检验项目编号" />
+                            </div>
+                            
+                            <div class="form-group" style="flex: 1; display: flex; flex-direction: column;">
+                              <label class="form-label">使用设备描述</label>
+                              <textarea 
+                                v-model="equipmentForm.useEquipment" 
+                                class="form-input" 
+                                style="flex: 1; resize: none; padding: 12px; line-height: 1.5;" 
+                                placeholder="请详细描述使用的设备，如：电子血压计、血糖仪、心电图机等..."
+                              ></textarea>
+                            </div>
+                            
+                            <div class="form-actions">
+                              <button class="btn" @click="closeEquipmentModal">取消</button>
+                              <button class="btn theme-submit" @click="saveEquipmentUsage" :disabled="isSavingEquipment">
+                                <span v-if="isSavingEquipment">保存中...</span>
+                                <span v-else>保存</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
             <!-- 新增/修改标准模态 -->
             <div v-if="standardModalVisible" class="modal-overlay">
               <div class="modal-window" :class="isEditingStandard ? 'modal-fullscreen' : 'modal-medium'">
@@ -785,6 +817,7 @@ const resolveLatestStandard = async (item) => {
 const equipmentModalVisible = ref(false)
 const currentEquipmentRecord = ref(null)
 const isSavingEquipment = ref(false) // 新增：控制保存按钮的禁用状态
+const equipmentLoading = ref(false) // 新增：Excel加载状态
 
 const equipmentForm = reactive({ 
   fileId: null, 
@@ -792,23 +825,86 @@ const equipmentForm = reactive({
   useEquipment: '' 
 })
 
-// 打开设备使用模态框
-const openEquipmentModal = (record) => {
+// 打开设备使用模态框（修改为异步函数）
+const openEquipmentModal = async (record) => {
   // 权限控制：更改设备仅设备人员可操作
   if (userInfo.value?.role !== 5) {
     ElMessage.error('仅设备人员可更改使用设备')
     return
   }
-  currentEquipmentRecord.value = record
+  currentEquipmentRecord.value =record
   // 自动读取fileId：优先使用fileId字段，如果没有则使用id字段
   equipmentForm.fileId = record.fileId ?? record.id ?? null
   equipmentForm.projectNo = record.projectNo || ''
   equipmentForm.useEquipment = record.useEquipment || ''
   equipmentModalVisible.value = true
+  
+  // 加载Excel预览
+  await loadEquipmentExcelPreview()
 }
-// 关闭设备使用模态框 - 新增此方法！
+// 加载设备使用模态框的Excel预览
+const loadEquipmentExcelPreview = async () => {
+  if (!equipmentForm.fileId) {
+    console.warn('无法获取文件ID，跳过Excel预览加载')
+    equipmentLoading.value = false
+    return
+  }
+  
+  equipmentLoading.value = true
+  try {
+    console.log('加载设备使用预览，fileId:', equipmentForm.fileId)
+    const blob = await exportExcel(equipmentForm.fileId)
+    if (blob) {
+      // 使用 LuckyExcel 解析 Blob
+      LuckyExcel.transformExcelToLucky(blob, function(exportJson, luckysheetfile){
+        if(exportJson.sheets==null || exportJson.sheets.length==0){
+            console.warn("读取excel文件内容失败!")
+            return
+        }
+        
+        // 初始化 Luckysheet (预览模式)
+        if (window.luckysheet) {
+          // 销毁旧实例
+          window.luckysheet.destroy()
+          
+          window.luckysheet.create({
+            container: 'luckysheet-equipment-preview', // 容器 id
+            data: exportJson.sheets,
+            title: exportJson.info.name,
+            lang: 'zh',
+            showinfobar: false,
+            showtoolbar: false, // 隐藏工具栏
+            showsheetbar: true,
+            sheetFormulaBar: false, // 隐藏公式栏
+            enableAddRow: false,
+            enableAddBackTop: false,
+            allowEdit: false, // 关闭编辑，仅预览
+            allowCopy: false,
+            defaultRowHeight: 24,
+            defaultColWidth: 80
+          })
+        }
+      })
+    } else {
+      console.warn('No excel blob returned for equipment preview')
+    }
+  } catch (e) {
+    console.error('Load equipment excel error:', e)
+  } finally {
+    equipmentLoading.value = false
+  }
+}
+// 关闭设备使用模态框 - 新增清理Luckysheet实例
 const closeEquipmentModal = () => {
   equipmentModalVisible.value = false
+  // 清理Luckysheet实例
+  if (window.luckysheet) {
+    try {
+      window.luckysheet.destroy()
+    } catch (e) {
+      console.warn('Luckysheet destroy error:', e)
+    }
+  }
   resetEquipmentForm()
 }
 

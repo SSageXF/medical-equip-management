@@ -8,10 +8,10 @@ public interface ExcelFileRecordMapper {
 
     @Insert("INSERT INTO excel_file_record " +
             "(original_file_name, stored_file_name, file_path, file_size, file_type, " +
-            "uploader_id, status, remark) " +
+            "uploader_id, status, remark, md5) " + // 新增md5字段
             "VALUES " +
             "(#{originalFileName}, #{storedFileName}, #{filePath}, #{fileSize}, #{fileType}, " +
-            "#{uploaderId}, #{status}, #{remark})")
+            "#{uploaderId}, #{status}, #{remark}, #{md5})") // 新增md5参数
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(ExcelFileRecord record);
 
@@ -35,4 +35,6 @@ public interface ExcelFileRecordMapper {
      */
     @Delete("DELETE FROM excel_file_record WHERE id = #{id}")
     int deleteById(@Param("id") Long id);
+    @Select("SELECT COUNT(*) FROM excel_file_record WHERE md5 = #{md5}")
+    int countByMd5(@Param("md5") String md5);
 }
